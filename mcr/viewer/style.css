@@ -154,18 +154,18 @@ button { font-family: var(--ui); cursor: pointer; }
   flex: 1; min-width: 0; padding: 1px 16px 1px 0;
   white-space: pre-wrap; word-break: break-all; tab-size: 4;
 }
-.row .exp-cell {
+.exp-cell {
   min-width: 0; padding: 1px 24px 1px 20px;
   font-size: var(--exp-font-size); line-height: 1.65; color: #323232;
   overflow-wrap: break-word;
 }
-.row .exp-cell:empty::after { content: " "; }
-.row .exp-cell code {
+.exp-cell:empty::after { content: " "; }
+.exp-cell code {
   font-family: var(--mono); font-size: calc(var(--exp-font-size) - 1px);
   background: #EFEFEF; color: #005293;
   border-radius: 4px; padding: 0 4px;
 }
-.row .exp-cell strong { color: #141414; }
+.exp-cell strong { color: #141414; }
 .block-header .summary code {
   font-family: var(--mono); font-size: 11.5px;
   background: #EBEBEB; border-radius: 4px; padding: 0 4px;
@@ -178,7 +178,7 @@ button { font-family: var(--ui); cursor: pointer; }
 /* raw (unannotated) file view: code takes the full width */
 #reading.raw .row { grid-template-columns: minmax(0, 1fr); }
 #reading.raw .row .code-cell { border-right: none; }
-#reading.raw .row .exp-cell { display: none; }
+#reading.raw .exp-cell { display: none; }
 
 /* ---------- syntax highlighting: Cursor / VS Code Light+ palette ---------- */
 .hljs-comment, .hljs-quote { color: #14141499; font-style: italic; }
@@ -254,8 +254,8 @@ button { font-family: var(--ui); cursor: pointer; }
 @media (max-width: 900px) {
   .row { grid-template-columns: minmax(0, 1fr); }
   .row .code-cell { border-right: none; }
-  .row .exp-cell { padding-left: 68px; padding-bottom: 6px; color: #555555; }
-  .row .exp-cell:empty { display: none; }
+  .exp-cell { padding-left: 68px; padding-bottom: 6px; color: #555555; }
+  .exp-cell:empty { display: none; }
   #sidebar { position: absolute; left: 0; z-index: 10; height: calc(100% - 44px); }
 }
 /* Tutorial and editor navigation */
@@ -383,3 +383,15 @@ summary { cursor: pointer; font-weight: 600; }
 @media(max-width:740px) { .book-index-spread {display:block;} .book-directory {position:static;} }
 
 #tutorial-return { white-space: nowrap; color: var(--accent); }
+
+/* A range explanation shares vertical space with every source line it describes. */
+.passage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.passage-lines { min-width: 0; }
+.passage-lines .row { grid-template-columns: minmax(0, 1fr); }
+.passage-lines .exp-cell:empty { display: none; }
+.passage > .exp-cell { border-left: 2px solid var(--border); margin-left: -1px; }
+.passage:has(.target-line) > .exp-cell { border-left-color: var(--accent); }
+@media (max-width: 900px) {
+  .passage { display: block; }
+  .passage > .exp-cell { border-left: 0; margin-left: 0; }
+}

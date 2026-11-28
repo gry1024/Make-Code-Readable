@@ -395,7 +395,10 @@
       var expByLine = {};
       (b.lines || []).forEach(function (ln) { expByLine[ln.n] = ln; });
 
+      let rowContainer = block;
+      let passageEnd = 0;
       for (var n = b.start; n <= b.end; n++) {
+        if (n > passageEnd) rowContainer = block;
         var row = document.createElement("div");
         row.className = "row";
         row.dataset.line = n;
@@ -415,6 +418,8 @@
         expCell.className = "exp-cell";
         const explanation = expByLine[n];
         if (explanation) {
+          expCell.dataset.start = n;
+          expCell.dataset.end = explanation.end || n;
           if (explanation.end > n) {
             expCell.append(evidence(f.path, n, explanation.end, "L" + n + "–" + explanation.end));
           }
@@ -424,13 +429,22 @@
         }
 
         row.appendChild(codeCell);
-        row.appendChild(expCell);
+        if (explanation && explanation.end > n) {
+          // Give prose the height of the whole passage without stretching its first code line.
+          const passage = el("div", "passage");
+          rowContainer = el("div", "passage-lines");
+          passageEnd = explanation.end;
+          passage.append(rowContainer, expCell);
+          block.appendChild(passage);
+        } else {
+          row.appendChild(expCell);
+        }
         row.onclick = function () {
           var wasPinned = document.querySelector(".row.pinned");
           if (wasPinned) wasPinned.classList.remove("pinned");
           if (wasPinned !== this) this.classList.add("pinned");
         };
-        block.appendChild(row);
+        rowContainer.appendChild(row);
       }
       reading.appendChild(block);
     });

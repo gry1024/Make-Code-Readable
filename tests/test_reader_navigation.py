@@ -39,6 +39,14 @@ class ReaderNavigationTests(unittest.TestCase):
                     citation.click()
                     ref = parse_qs(urlsplit(page.url).fragment)
                     expect(page.locator(".target-line").first).to_have_attribute("data-line", ref["start"][0])
+                    passage = page.locator(".passage").filter(has=page.locator(".target-line")).first
+                    code = passage.locator(".passage-lines").bounding_box()
+                    explanation = passage.locator(":scope > .exp-cell").bounding_box()
+                    if width > 900:
+                        self.assertAlmostEqual(code["x"] + code["width"], explanation["x"], delta=2)
+                        self.assertAlmostEqual(code["y"], explanation["y"], delta=1)
+                    else:
+                        self.assertGreaterEqual(explanation["y"], code["y"] + code["height"] - 1)
                     page.reload()
                     page.locator("#tutorial-return").click()
                     page.locator(".book-page figure svg").first.wait_for()

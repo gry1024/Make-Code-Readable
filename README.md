@@ -6,7 +6,7 @@
 
 [下载离线示例](examples/reader.html) · [阅读中文 Markdown 教程](examples/demo-project/.mcr/tutorial/zh/index.md) · [Read the English tutorial](examples/demo-project/.mcr/tutorial/en/index.md)
 
-示例用六章跟踪一次延迟发送，先看任务、截止时间、工作线程和重试，再比较浏览器如何管理请求超时、防抖和轮询。点击正文中的文件与方法名可定位到对应源码。点击顶栏的“返回教程”，即可回到刚才读到的那一段。文件树位于左侧。源码右栏沿函数的执行顺序讲解。例如读到任务重试时，可以依次看到谁扣除重试次数、谁把任务放回队列，以及旧任务为什么还要标记完成。共同完成一步的代码合并解释，普通导入和语法边界留白。
+示例用六章跟踪一次延迟发送，先看任务、截止时间、工作线程和重试，再比较浏览器如何管理请求超时、防抖和轮询。点击正文中的文件与方法名可定位到对应源码。点击顶栏的“返回教程”，即可回到刚才读到的那一段。文件树位于左侧。源码右栏默认逐段详解，复杂计算会结合输入、形状或状态的具体变化讲清原因。例如读到任务重试时，可以依次看到谁扣除重试次数、谁把任务放回队列，以及旧任务为什么还要标记完成。共同完成一步的代码合并解释，普通导入和语法边界留白。
 
 ![带源码链接和时序图的独立章节](docs/chapter.png)
 
@@ -23,6 +23,7 @@ python -m mcr.pocketflow <repo> --max-concepts 10
 # 按提示撰写对应的 .answer.md，重运行至流程完成
 # 根据 SKILL.md 生成 <repo>/.mcr/annotations 下的文件导读
 python -m mcr.schema <repo>/.mcr/annotations <repo>
+python -m mcr.review_notes <repo>
 python -m mcr.build <repo> --annotations <repo>/.mcr/annotations --out <repo>/reader.html
 ```
 

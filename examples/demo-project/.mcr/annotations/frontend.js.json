@@ -64,14 +64,20 @@
         {
           "n": 3,
           "end": 5,
-          "zh": "每个防抖函数都有自己的计时器。",
-          "en": "Each debounced function owns its timer."
+          "zh": "每次 debounce 都创建一份独立 timer；只有同一个返回函数的连续调用才会互相取消，因此不同输入框可独立防抖。",
+          "en": "Each debounce call creates its own timer. Only calls through the same returned wrapper cancel each other, allowing independent inputs to debounce separately."
         },
         {
           "n": 6,
+          "end": 6,
+          "zh": "新事件先撤掉之前预约的调用。假设 A、B 两次输入相隔 100 毫秒且 wait=300，B 到来时 A 的回调尚未执行，会被取消。",
+          "en": "Cancel the previously scheduled call. If input B follows A after 100 ms with wait=300, A is still pending and is canceled."
+        },
+        {
+          "n": 7,
           "end": 7,
-          "zh": "新事件重置等待时间，只有最后一次调用会执行。",
-          "en": "Each event resets the wait. Only the last call runs."
+          "zh": "重新从最后一次事件开始计时，到期才使用这次调用的 this 和实参执行 fn。上例最终只执行 B，时间约在 B 后 300 毫秒。",
+          "en": "Restart the wait from the latest event and preserve that call's receiver and arguments. In the example only B executes, about 300 ms after B arrived."
         }
       ]
     },
@@ -83,9 +89,15 @@
       "lines": [
         {
           "n": 11,
+          "end": 13,
+          "zh": "构造器把一项基础 URL 交给后面的每次请求。去掉末尾斜杠后，路径以 / 开头时拼接结果只有一个分隔符。",
+          "en": "Store a base URL for subsequent calls and strip a trailing slash so an input path starting with / produces one separator."
+        },
+        {
+          "n": 14,
           "end": 16,
-          "zh": "移除地址末尾的斜杠，并为每次 request 保存超时和最大重试次数。",
-          "en": "Strip the trailing slash and store the timeout and retry budget used by each request."
+          "zh": "timeout 是一次 request 的总时间预算，retries 是初次失败后允许再试的次数，二者会在不同的控制层生效。",
+          "en": "timeout is a budget for one request call; retries counts attempts after the initial one. They operate at different levels."
         }
       ]
     },
@@ -97,45 +109,51 @@
       "lines": [
         {
           "n": 18,
-          "end": 21,
-          "zh": "在循环外启动中止时钟，所有尝试共用同一个截止时间。",
-          "en": "Start the abort clock outside the loop so every attempt shares a deadline."
+          "end": 20,
+          "zh": "首次 fetch 前就启动同一个中止时钟。即使第二次尝试较晚开始，它也只能用总预算里剩余的时间。",
+          "en": "Start one abort timer before the first fetch. A later attempt gets only what remains of that common deadline."
         },
         {
-          "n": 22,
-          "end": 24,
-          "zh": "第一次请求的编号为 0，因此最多执行一次初始尝试加 retries 次重试。",
-          "en": "Attempt zero is the initial request, giving one attempt plus the configured number of retries."
+          "n": 21,
+          "end": 23,
+          "zh": "保存最近一次异常供终止时抛出；从 attempt=0 到 retries 均进入循环，默认两次重试对应最多三次请求。",
+          "en": "Keep the latest exception for the final throw. Loop inclusively from attempt zero to retries, so two retries allow three requests."
         },
         {
-          "n": 25,
+          "n": 24,
           "end": 28,
-          "zh": "每次重试沿用同一中止信号；调用方可覆盖默认 JSON 请求头。",
-          "en": "Reuse one abort signal for every attempt and let the caller override the default JSON header."
+          "zh": "把调用方的请求选项传给 fetch，但中止信号由整个 request 统一控制。请求头先设 JSON 默认值，调用方同名键最后覆盖。",
+          "en": "Forward caller options but attach the shared abort signal. Start headers with a JSON default and apply caller overrides last."
         },
         {
           "n": 29,
+          "end": 29,
+          "zh": "fetch 遇到 HTTP 404、500 也可能正常返回 Response。这里显式把非成功状态转为异常，才会进入下方的重试路径。",
+          "en": "fetch can resolve with a Response for HTTP 404 or 500. Convert non-success status into an exception so the retry path sees it."
+        },
+        {
+          "n": 30,
           "end": 30,
-          "zh": "HTTP 失败状态转入重试；成功时等待 JSON 解析再返回。此早返回会绕过后面的计时器清理。",
-          "en": "Retry unsuccessful HTTP statuses. On success, await JSON parsing before returning, bypassing timer cleanup below."
+          "zh": "await 把 JSON 解析放在 try 内，解析失败也能被捕获。解析成功便直接返回，这条成功路径会绕过循环后的 clearTimeout。",
+          "en": "Await JSON parsing inside the try so parse failures can be caught. Successful parsing returns immediately, bypassing the cleanup after the loop."
         },
         {
           "n": 31,
           "end": 33,
-          "zh": "记住最近一次失败。若超时信号已经中止请求，继续用这个信号重试也无法恢复。",
-          "en": "Remember the latest failure. Once the shared signal aborts, retrying with it cannot recover."
+          "zh": "记住真正的失败原因。若错误是 AbortError，所有后续请求都复用这个已中止的信号，因此直接退出。",
+          "en": "Keep the actual failure. Break on AbortError because all later attempts would share the same already-aborted signal."
         },
         {
           "n": 34,
           "end": 34,
-          "zh": "其余错误先等待 200、400、800 毫秒……再回到循环；最后一次失败也会经过此等待。",
-          "en": "Other failures wait 200, 400, 800 ms and so on before looping. Even the last failure incurs this wait."
+          "zh": "其他错误先退避 200、400、800 毫秒……。等待也耗用同一个超时预算，而且最后一次尝试失败同样会执行这里。",
+          "en": "Other failures wait 200, 400, 800 ms and so on. Waiting also consumes the shared deadline, and the final failed attempt still takes this path."
         },
         {
           "n": 37,
           "end": 39,
-          "zh": "耗尽尝试或收到中止信号后，清理计时器并把最后的错误交还调用方。",
-          "en": "Once retries are exhausted or aborted, clear the timer and propagate the final error."
+          "zh": "循环结束时释放定时器，并抛出最后留存的错误，调用方由此可区分请求成功和重试耗尽。",
+          "en": "Clear the timer when the loop ends and rethrow the saved error so callers can distinguish success from exhausted attempts."
         }
       ]
     },
@@ -148,14 +166,14 @@
         {
           "n": 41,
           "end": 43,
-          "zh": "读取操作沿用 fetch 默认的 GET 方法。",
-          "en": "Reads use the default GET method."
+          "zh": "get 把路径交给 request，不额外设置 method，实际使用 fetch 默认的 GET，因此共享相同的超时和错误处理。",
+          "en": "Delegate get to request without specifying a method, using fetch's default GET and the same timeout and error handling."
         },
         {
           "n": 45,
           "end": 48,
-          "zh": "写入操作将对象编码为 JSON，并复用超时、重试和状态检查。",
-          "en": "Writes serialize the body as JSON and reuse timeout, retry and status handling."
+          "zh": "post 将对象序列化为 JSON 字符串再交给统一入口。重试时是重新发出写请求，调用端需知道这个写操作是否可重复执行。",
+          "en": "Serialize the object as JSON and delegate a POST. A retry sends the write again, making the operation's repeatability relevant."
         }
       ]
     },
@@ -166,28 +184,28 @@
       "summary_en": "Space polling attempts after completion",
       "lines": [
         {
-          "n": 51,
+          "n": 50,
           "end": 53,
-          "zh": "本地停止开关和调用方条件在每轮开始时检查，任一要求停止都会退出。",
-          "en": "Check the local stop flag and caller predicate before each iteration. Either can terminate polling."
+          "zh": "停止条件有两处来源：调用者可触发本地开关，也可让外部 shouldStop 返回真。循环在每次开始前检查两者。",
+          "en": "Stop via the returned local switch or the caller's external predicate. Check both before beginning each iteration."
         },
         {
-          "n": 55,
-          "end": 57,
-          "zh": "等本轮异步操作完成或出错才继续，同一订阅内的请求不会重叠。",
-          "en": "Wait for the operation to finish or fail before proceeding so requests from this subscription cannot overlap."
+          "n": 54,
+          "end": 55,
+          "zh": "await 当前轮完成才继续，所以即使 fn 耗时超过 interval，同一订阅也不会同时跑两个请求。",
+          "en": "Await the current operation. Even if fn takes longer than interval, one subscription never runs two operations concurrently."
         },
         {
-          "n": 59,
+          "n": 56,
           "end": 59,
-          "zh": "轮询间隔从本轮结束后起算。一次慢请求会把下一轮的起点推迟。",
-          "en": "The polling interval starts after the operation finishes, so a slow request pushes the next start back."
+          "zh": "某次错误只记录下来，随后仍等完整 interval。两轮的开始时间差包含本轮工作时间和等待时间。",
+          "en": "Log a failure and still wait the interval. Time between starts includes both the work of the current iteration and the subsequent wait."
         },
         {
           "n": 62,
           "end": 64,
-          "zh": "立即开始第一轮，并把停止开关返回给调用方；进行中的一轮会自然结束。",
-          "en": "Start immediately and return a stop switch. An in-flight iteration runs to completion."
+          "zh": "先启动第一轮，再返回停止函数。停止开关不会主动取消正在进行的 fn；下一次检查循环条件时才结束。",
+          "en": "Start the first iteration immediately and return a stop function. Stopping does not cancel a running fn; the next loop check observes it."
         }
       ]
     }
