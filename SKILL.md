@@ -7,36 +7,28 @@ description: 把本地或 GitHub 仓库做成可离线阅读的双语代码教�
 
 为读者设计一条从“这个系统解决什么问题”走到“我能追踪一次真实执行”的学习路径。交付一个自包含的 `reader.html`。你负责阅读源码和撰写中英两套解释，构建工具负责验证、连线和渲染。
 
-## 先读通一条执行路径
+## 仓库总览是一部独立的教程
 
-1. 读 README、入口、一个实际调用方和相关实现。选择一个具体输入，记下跨文件传递的对象、形状或状态变化，直至可观察的输出。核对训练与推理、初始化与请求处理、失败与重试等不同路径。
-2. 从这条路径抽取读者必须先理解的概念。以读者的问题为章节标题。先讲最小可运行例子，再加入分支、策略与细节。学习顺序可以与运行顺序不同。
-3. 在 `.mcr/structure.json` 写教程。每章用一个例子解释输入、机制和结果，给出一个或多个可验证的源码位置。边说明具体传递物或触发条件。独立工具可以单独成章。逐一从调用方核对边的方向。大仓库按子系统选取主线，把其他文件放在文件索引中。
-4. 用 `python -m mcr.scan <repo>` 建分批清单，`--next` 查看待办。按用户指定的文件范围逐批覆盖；查看清单中的跳过项。每批处理并验证后在 manifest 标记 done。源文件改动后更新受影响的行号和讲解，再重新构建。
+用 PocketFlow-Tutorial-Codebase-Knowledge 移植的六步流程制作教程首页和各章。首页包含项目问题、带关系标签的 Mermaid 架构图和完整的编号目录。读者点开一章后进入独立正文，可从章内实例跳到双栏源码，再回到同一章。章节数取决于项目的核心抽象，上游默认提取约 5–10 个；复杂项目用 `--max-concepts` 调整，用足篇幅讲清各章。
 
-以下模块命令从本 skill 的根目录运行；其他工作目录可将 skill 根目录加入 `PYTHONPATH`。项目路径作为参数传入。
+从 skill 根目录运行以下命令，或将该目录加入 `PYTHONPATH`。
 
-## 教程和架构图
-
-`structure.json` 的最小示例；完整的分支和回路见 [示例教程](examples/demo-project/.mcr/structure.json)。
-
-```json
-{
-  "repo_zh": "一次提交如何交给后台线程，并在失败后重试？",
-  "repo_en": "How does a submission reach a worker and get retried on failure?",
-  "dirs": {},
-  "files": {"task_queue.py": {"zh": "调度和执行后台任务", "en": "Schedules and runs background jobs"}},
-  "chapters": [{
-    "id": "submit",
-    "title": {"zh": "两个任务同时到期，先执行谁？", "en": "How are tied deadlines ordered?"},
-    "body": {"zh": "优先队列先比较到期时间。到期时间相同时，锁内分配的序号决定顺序，队列无需比较函数对象。", "en": "Entries sort by deadline. A sequence number assigned under a lock breaks ties before the queue ever compares callables."},
-    "refs": [{"file":"task_queue.py","start":40,"end":44,"zh":"检查锁和入队顺序","en":"Inspect locking and enqueue order"}]
-  }],
-  "edges": []
-}
+```sh
+python -m pip install -r requirements-tutorial.txt
+python -m mcr.scan <repo>
+python -m mcr.pocketflow <repo>
 ```
 
-`chapters` 数组给出教学顺序。`edges` 中每项含 `from` 和 `to` 两个章节 ID，以及 `zh` 和 `en` 两种关系说明。每个链接使用仓库相对路径与 1-based 闭区间。锚点尽量落在实现决策的几行；需要串起接口时，把调用方和被调用方列为两条证据。
+你就是流程的作者。命令退出码 3 表示一个节点正在等你撰写回复。读取输出中提示的完整 `.prompt.md`，按该提示的格式把答案写入对应 `.answer.md`，再运行同一命令。一直运行到退出码 0，随后做逐文件讲解和构建。待答步骤由 Agent 自己处理。提示内容有变时会产生新的文件名。已知仓库 URL 时可传 `--source-url`。
+
+1. **FetchRepo** 从扫描清单取得实际源码。核对入口、文档、调用方和关键实现。对大仓库先检查清单中的跳过项，保留用户要求的范围。
+2. **IdentifyAbstractions** 提取值得读者单独学习的概念。每个概念解释它解决的问题、直观理解和有关的文件索引。同一文件可以支撑几章。
+3. **AnalyzeRelationships** 写项目概览，用有方向、有标签的边说明概念间的数据传递或控制关系。独立组件可以分开。读取调用方验证每条边。
+4. **OrderChapters** 按知识依赖排出完整目录。先讲能用它做什么，再拆开内部机制。所有概念恰好出现一次。
+5. **WriteChapters** 每章使用自己的源码上下文、整部目录、前章正文、前后章链接。用一个具体用例贯穿开篇动机、子概念、输入输出、内部执行和结尾过渡。给出可手算的值、维度、执行时序或反例。把示例控制在几个关键步骤，每个代码块之后就解释结果。上游使用 Mermaid 序列图展示调用过程，也可按问题使用流程图或表格。用 `[查看实现](source:src/module.py#L40-L48)` 链到核对过的真实行号。用 Markdown 相对链接指向其他章节。
+6. **CombineTutorial** 输出 `.mcr/tutorial/zh/index.md` 和每章独立的 `NN_概念.md`。翻译节点沿同一份目录生成 `en/` 完整版本，保留目标文件、代码、图节点和章节链接。编译器内嵌这两部书。原生 Markdown 可以单独阅读。
+
+如果已经有上游生成的成书目录，将其 index.md 和同级章节文件复制到 `.mcr/tutorial/zh/` 或 `en/` 就能构建，编写另一语言时保持同样的章节顺序。`.mcr/structure.json` 的 dirs/files 仍可补充文件索引。已有的旧格式短导读在缺少新版书稿时仍可读取。
 
 ## 点进文件后，先回答它在系统里负责什么
 

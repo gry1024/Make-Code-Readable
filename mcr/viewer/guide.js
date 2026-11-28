@@ -1,5 +1,6 @@
 // Embedded inside the reader closure by mcr.build.
-const chapters = DATA.structure.chapters || [];
+/*__MCR_BOOK__*/
+const chapters = bookChapters();
 const edges = DATA.structure.edges || [];
 const params = () => new URLSearchParams(location.hash.slice(1));
 const currentChapter = () => chapters.find(c => c.id === params().get("chapter")) || chapters[0];

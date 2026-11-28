@@ -236,6 +236,10 @@
   function renderOverview() {
     var ov = $("overview");
     ov.innerHTML = "";
+    if (firstEdition && params().has("chapter")) {
+      renderBook(ov);
+      return;
+    }
     var s = DATA.structure || {};
     var key = state.lang;
     var dirInfo = s.dirs || {};
@@ -257,8 +261,8 @@
     stats.className = "ov-stats";
     stats.textContent = t("annotatedStats").replace("{a}", annotated).replace("{b}", DATA.files.length);
     head.appendChild(stats);
-    ov.appendChild(head);
-    renderTutorial(ov);
+    if (firstEdition) renderBook(ov);
+    else { ov.appendChild(head); renderTutorial(ov); }
 
     var paths = (DATA.tree && DATA.tree.length) ? DATA.tree : DATA.files.map(function (f) { return f.path; });
     var nested = buildNested(paths);
@@ -408,12 +412,7 @@
     document.querySelector("#ask-panel .ask-title").textContent = t("askTitle");
     $("ask-input").placeholder = t("placeholder");
     $("overview-label").textContent = t("overview");
-    if (state.view === "overview") {
-      $("crumb").textContent = t("overviewCrumb");
-      renderOverview();
-    } else {
-      followLocation();
-    }
+    followLocation();
   }
 
   // ---------- selection → instant AI explanation ----------
@@ -623,6 +622,5 @@
   if (matchMedia("(max-width: 900px)").matches) $("sidebar").classList.add("collapsed");
   state.view = "overview";
   applyLang();
-  followLocation();
   checkServer();
 })();

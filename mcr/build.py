@@ -11,6 +11,7 @@ import os
 import sys
 
 from .schema import validate_file
+from .book import load_book
 from .tutorial import prepare_guides
 
 VIEWER_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "viewer")
@@ -99,12 +100,17 @@ def load_payload(repo_path: str, ann_dir: str):
         with open(structure_path, encoding="utf-8") as f:
             structure = json.load(f)
 
+    book = load_book(repo_path, files)
+    if book:
+        # A native book supersedes the legacy chapter cards and their old anchors.
+        structure = {k:v for k,v in structure.items() if k not in ("chapters", "edges")}
     prepare_guides(files, structure)
     files.sort(key=lambda f: f["path"])
     return {
         "repo": os.path.basename(repo_path.rstrip(os.sep)) or repo_path,
         "generated": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
         "files": files,
+        "book": book,
         "tree": sorted(tree),
         "structure": structure,
     }
@@ -118,9 +124,17 @@ def render(payload: dict) -> str:
     css += "\n/* Seti UI font\n" + read_text(os.path.join(VIEWER_DIR, "vendor", "seti-LICENSE.txt")) + "*/"
     js = read_text(os.path.join(VIEWER_DIR, "app.js"))
     js = js.replace("/*__MCR_GUIDE__*/", read_text(os.path.join(VIEWER_DIR, "guide.js")))
+    js = js.replace("/*__MCR_BOOK__*/", read_text(os.path.join(VIEWER_DIR, "book.js")))
     hljs = read_text(os.path.join(VIEWER_DIR, "vendor", "highlight.min.js"))
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
-    html = template
+    book_scripts = ""
+    if payload.get("book"):
+        for name in ("markdown-it", "mermaid"):
+            vendor = os.path.join(VIEWER_DIR, "vendor")
+            notice = read_text(os.path.join(vendor, name + "-LICENSE.txt"))
+            library = read_text(os.path.join(vendor, name + ".min.js"))
+            book_scripts += "<script>/*" + notice + "*/\n" + library.replace("</script", "<\\/script") + "</script>\n"
+    html = template.replace("<!--__MCR_BOOK_SCRIPTS__-->", book_scripts)
     html = html.replace("/*__MCR_CSS__*/", css)
     html = html.replace("/*__MCR_HLJS__*/", hljs)
     html = html.replace("/*__MCR_APP__*/", js)

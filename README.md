@@ -1,33 +1,39 @@
 # Make Code Readable
 
-把代码仓库编成一份可以从架构图一路读到实现的双语教程。打开首页，选一个概念，跟随一次具体调用，再点击源码位置检查它如何工作。整个阅读器可以保存为一个离线 HTML。
+把一个仓库编成可以离线阅读的中英双语教程。首页有完整目录和架构图，每章有独立正文、实例、图解及通往具体实现的源码链接。
 
-![任务队列教程的架构图与源码入口](docs/overview.png)
+![教程首页与章节目录](docs/overview.png)
 
-## 试读
+[下载离线示例](examples/reader.html) · [阅读中文 Markdown 教程](examples/demo-project/.mcr/tutorial/zh/index.md) · [Read the English tutorial](examples/demo-project/.mcr/tutorial/en/index.md)
 
-下载 [可直接打开的示例](examples/reader.html)，从“任务如何排队？”开始。跟踪到工作线程后，可以沿异常分支返回提交入口，看看一次失败为什么会产生一个新的队列条目。文件导读列出类和函数的分工；正文让共同完成一个操作的几行代码共享一段解释。点击行号范围可定位并高亮，浏览器后退会回到原章，地址可以收藏。右上角可切换中英文或调整字号。
+示例用六章跟踪一次延迟发送，先看任务、截止时间、工作线程和重试，再比较浏览器如何管理请求超时、防抖和轮询。正文中的实现链接会打开双栏源码，保留章节上下文。文件导读列出类和方法的职责，右栏按一个操作对齐一行或多行代码。
 
-![文件导读和源码对照](docs/screenshot.png)
+![带源码链接和时序图的独立章节](docs/chapter.png)
 
-## 在自己的仓库使用
+## 使用 Skill
 
-将本仓库克隆到 Agent 的 skills 目录，然后说“用 make-code-readable 帮我读懂这个项目”。Agent 按 [SKILL.md](SKILL.md) 阅读代码，编写概念、关系和双语注释。生成和离线阅读均无需 API key。
+将此仓库克隆到 Agent 的 skills 目录，告诉 Agent「用 make-code-readable 给这个仓库制作一部代码教程」。Agent 按 [SKILL.md](SKILL.md) 完成每阶段写作。生成教程和离线阅读均无需 API key。
 
-也可以从本工具根目录运行以下命令。
+从工具根目录手动运行时，可以使用以下命令。
 
 ```sh
+python -m pip install -r requirements-tutorial.txt
 python -m mcr.scan <repo>
-python -m mcr.scan <repo> --next
-# 按 SKILL.md 撰写 <repo>/.mcr/structure.json 与 annotations/*.json
+python -m mcr.pocketflow <repo> --max-concepts 10
+# 按提示撰写对应的 .answer.md，重运行至流程完成
+# 根据 SKILL.md 生成 <repo>/.mcr/annotations 下的文件导读
 python -m mcr.schema <repo>/.mcr/annotations <repo>
 python -m mcr.build <repo> --annotations <repo>/.mcr/annotations --out <repo>/reader.html
 ```
 
-[示例项目](examples/demo-project) 包含 Python 和 JavaScript 源码及全部教程数据。已有的单行注释与目录索引也可用同一命令构建。阅读器按 Cursor Light 的 Windows 编辑器字体、浅灰文件树和语法色设计，使用内嵌 highlight.js 给源码着色。
+`mcr.pocketflow` 依次运行源码收集、抽象提取、关系分析、章节排序、逐章写作和全书合并。每个写作节点将提示交给当前 Agent，回复按提示内容缓存，另一个语言版本沿用同一目录。由上游工具生成的书可以直接放到 `.mcr/tutorial/zh/` 或 `en/`，保留其中的 `index.md` 和各章 Markdown 文件。仅构建和离线阅读使用内嵌资源及 Python 标准库。
+
+## 致谢与许可
+
+多章节教程生成流程移植自 **Zachary Huang 和 PocketFlow 社区的 PocketFlow-Tutorial-Codebase-Knowledge**。保留了其核心抽象、带标签的关系图、面向初学者的章节排序、使用前章上下文的逐章写作，以及首页和独立 Markdown 章节的合并逻辑。本项目将源码收集接到本地清单，将模型调用接到 Agent 的可恢复写作步骤，并增加双语对齐、离线浏览与精确行号链接。[上游项目](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge) · [移植基线](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge/tree/05b24cbbb0fe409c5e23c9791f0342f07524ffdc) · [上游 MIT 许可](licenses/PocketFlow-Tutorial-Codebase-Knowledge.txt)
+
+阅读页内嵌 markdown-it 14.1.0、Mermaid 11.12.2、highlight.js 和 Seti 文件图标。仓库附有 [markdown-it 许可](mcr/viewer/vendor/markdown-it-LICENSE.txt) 和 [Mermaid 许可](mcr/viewer/vendor/mermaid-LICENSE.txt)。
 
 ## 选区追问
 
-设置 `MCR_API_KEY`，按需设置 `MCR_BASE_URL`、`MCR_MODEL`，运行 `python -m mcr.serve <repo> --annotations <dir> --port 8765`。在本地服务页面框选源码即可提问。
-
-The reader turns a repository into an offline Chinese/English tutorial with a clickable architecture map, source-range links, class and function guides, and aligned explanations of implementation decisions. The builder uses the Python standard library. MIT License.
+设置 `MCR_API_KEY`，按需配置 `MCR_BASE_URL` 和 `MCR_MODEL`，运行 `python -m mcr.serve <repo> --annotations <dir> --port 8765`。在本地服务页面框选源码即可提问。

@@ -344,3 +344,39 @@ summary { cursor: pointer; font-weight: 600; }
 .preview-number { display: inline-block; width: 3ch; margin-right: 12px; text-align: right; color: var(--text-faint); user-select: none; }
 .file-heading > .source-link { font-size: 13px; }
 @media(max-width: 600px) { .preview { display: none; } }
+
+/* PocketFlow's book index and individual chapter spreads */
+#overview:has(.book-layout), #overview:has(.book-home) { max-width: 1200px; padding: clamp(16px, 3vw, 46px); }
+.book-home { max-width: 840px; margin: auto; }
+.book-layout { display: grid; grid-template-columns: minmax(145px, 205px) minmax(0, 1fr); gap: clamp(16px, 3vw, 48px); align-items: start; }
+.book-nav { position: sticky; top: 10px; max-height: calc(100vh - 85px); overflow: auto; font-size: 13px; }
+.book-nav nav { padding-block: 10px; }
+.book-nav a { display: block; line-height: 1.45; padding: 6px 8px; color: var(--text-dim); }
+.book-nav a[aria-current] { border-left: 2px solid var(--accent); color: var(--accent); background: var(--accent-soft); }
+.book-page { max-width: 82ch; min-width: 0; font-size: 15px; line-height: 1.82; overflow-wrap: anywhere; }
+.book-page h1 { margin: 0 0 18px; font-size: clamp(23px, 3vw, 32px); line-height: 1.25; }
+#overview .book-page h2 { margin-top: 1.5em; font-size: 21px; }
+.book-page h3 { margin: 1.4em 0 .3em; }
+.book-page a { text-decoration: underline; text-underline-offset: 3px; }
+.book-page pre { background: #f4f5f6; padding: 12px 16px; overflow-x: auto; line-height: 1.6; }
+.book-page code { font: .91em var(--mono); }
+.book-page pre code { font: 14px/1.6 var(--mono); }
+.book-page blockquote { margin-inline: 0; border-left: 3px solid #bbcedb; padding-left: 16px; }
+.book-page table { display: block; overflow-x: auto; border-collapse: collapse; }
+.book-page td,.book-page th { border: 1px solid var(--border); padding: 5px 10px; text-align: left; }
+.book-page hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+.book-diagram { margin: 18px 0; overflow-x: auto; text-align: center; }
+.book-diagram svg { min-width: min(440px, 100%); vertical-align: middle; }
+.book-diagram g[role=link] { cursor: pointer; }
+.book-steps { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; border-top: 1px solid var(--border); padding-top: 15px; }
+@media(max-width:900px) { .book-layout { display:block; } .book-nav { position:static; margin-bottom:20px; } }
+
+.book-home, .book-home .book-page { max-width: 100%; }
+.book-home .book-page > p { max-width: 80ch; }
+.book-index-spread { display: grid; grid-template-columns: minmax(200px,.85fr) minmax(0,1.55fr); gap: clamp(20px,3vw,42px); align-items:start; }
+.book-directory { position: sticky; top: 16px; }
+.book-directory ol { margin: 0; padding-left: 2em; }
+.book-directory li { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.book-directory li::marker { font: 12px var(--mono); color: var(--text-dim); }
+.book-index-spread .book-diagram { margin:0; }
+@media(max-width:740px) { .book-index-spread {display:block;} .book-directory {position:static;} }
