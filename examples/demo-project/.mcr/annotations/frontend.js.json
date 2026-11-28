@@ -103,21 +103,33 @@
         },
         {
           "n": 22,
+          "end": 24,
+          "zh": "第一次请求的编号为 0，因此最多执行一次初始尝试加 retries 次重试。",
+          "en": "Attempt zero is the initial request, giving one attempt plus the configured number of retries."
+        },
+        {
+          "n": 25,
           "end": 28,
-          "zh": "首次尝试加上允许的重试次数。调用方的请求头可覆盖 JSON 默认值，每次 fetch 都接到同一个中止信号。",
-          "en": "Allow the initial attempt plus the retry budget. Caller headers override JSON defaults, and every fetch gets the same abort signal."
+          "zh": "每次重试沿用同一中止信号；调用方可覆盖默认 JSON 请求头。",
+          "en": "Reuse one abort signal for every attempt and let the caller override the default JSON header."
         },
         {
           "n": 29,
           "end": 30,
-          "zh": "将非成功状态视为错误，成功时直接返回 JSON 解析的 Promise。这个早返回也绕过了下方清理计时器的语句。",
-          "en": "Reject unsuccessful HTTP statuses. The success path returns the JSON promise immediately and skips the timer cleanup below."
+          "zh": "HTTP 失败状态转入重试；成功时等待 JSON 解析再返回。此早返回会绕过后面的计时器清理。",
+          "en": "Retry unsuccessful HTTP statuses. On success, await JSON parsing before returning, bypassing timer cleanup below."
         },
         {
           "n": 31,
-          "end": 36,
-          "zh": "保留最近的错误以便最终抛出。超时直接结束循环；其他失败先等待，等待时间从 200 毫秒逐次翻倍。",
-          "en": "Keep the latest failure. An abort exits the loop, while other failures wait for a delay that doubles from 200 milliseconds."
+          "end": 33,
+          "zh": "记住最近一次失败。若超时信号已经中止请求，继续用这个信号重试也无法恢复。",
+          "en": "Remember the latest failure. Once the shared signal aborts, retrying with it cannot recover."
+        },
+        {
+          "n": 34,
+          "end": 34,
+          "zh": "其余错误先等待 200、400、800 毫秒……再回到循环；最后一次失败也会经过此等待。",
+          "en": "Other failures wait 200, 400, 800 ms and so on before looping. Even the last failure incurs this wait."
         },
         {
           "n": 37,
@@ -154,16 +166,22 @@
       "summary_en": "Space polling attempts after completion",
       "lines": [
         {
-          "n": 50,
-          "end": 55,
-          "zh": "停止标记和外部谓词共同决定是否继续。等待 fn 结束可避免同一次订阅发出重叠请求。",
-          "en": "A local flag and an external predicate decide whether to continue. Awaiting fn prevents overlapping work in this subscription."
+          "n": 51,
+          "end": 53,
+          "zh": "本地停止开关和调用方条件在每轮开始时检查，任一要求停止都会退出。",
+          "en": "Check the local stop flag and caller predicate before each iteration. Either can terminate polling."
         },
         {
-          "n": 56,
-          "end": 61,
-          "zh": "某一轮出错后仍可继续；每轮结束后才开始计算间隔。",
-          "en": "A failed iteration is logged and polling can continue. The interval begins after each attempt settles."
+          "n": 55,
+          "end": 57,
+          "zh": "等本轮异步操作完成或出错才继续，同一订阅内的请求不会重叠。",
+          "en": "Wait for the operation to finish or fail before proceeding so requests from this subscription cannot overlap."
+        },
+        {
+          "n": 59,
+          "end": 59,
+          "zh": "轮询间隔从本轮结束后起算。一次慢请求会把下一轮的起点推迟。",
+          "en": "The polling interval starts after the operation finishes, so a slow request pushes the next start back."
         },
         {
           "n": 62,

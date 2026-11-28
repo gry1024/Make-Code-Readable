@@ -62,10 +62,16 @@
       "summary_en": "Carry an invocation across threads",
       "lines": [
         {
-          "n": 10,
+          "n": 12,
+          "end": 14,
+          "zh": "任务先保存函数和实参。每个任务独有自己的关键字参数字典，后台执行时可还原这次调用。",
+          "en": "Capture the callable and arguments in the task. Each task owns its keyword dictionary so a worker can replay that call."
+        },
+        {
+          "n": 15,
           "end": 16,
-          "zh": "保存函数、两类参数及重试预算。每个任务单独创建关键字参数字典，两个任务不会共享默认字典。",
-          "en": "Capture the callable, arguments and retry budget. Each task gets its own default keyword dictionary."
+          "zh": "重试预算会在失败后递减，延时决定这次入队最早何时可执行。",
+          "en": "Failures consume the retry budget. The delay determines when this attempt becomes eligible."
         }
       ]
     },
@@ -82,16 +88,16 @@
           "en": "A failed callable may run again, which matters for a job that already performed a side effect."
         },
         {
-          "n": 27,
-          "end": 32,
-          "zh": "优先队列保存待领任务；序号和锁解决同一到期时间的排序，事件通知所有线程退出。",
-          "en": "The priority queue holds pending work. The lock and counter break deadline ties, and one event signals shutdown."
+          "n": 28,
+          "end": 31,
+          "zh": "优先队列按到期时间取任务，递增序号区分同时到期的条目；锁保证并发提交拿到不同序号。",
+          "en": "A priority queue orders deadlines. A locked sequence counter breaks ties across concurrent submissions."
         },
         {
-          "n": 33,
+          "n": 32,
           "end": 36,
-          "zh": "每个线程进入同一个取件循环。保存线程句柄以便关闭时等待它退出。",
-          "en": "Each thread enters the same consumer loop. Its handle is kept so shutdown can wait for it."
+          "zh": "所有工作线程观察同一个停止事件。队列保存线程句柄，以便关闭时逐一等待。",
+          "en": "Workers share one stop event. Retain their handles so shutdown can wait for each worker."
         }
       ]
     },
@@ -128,28 +134,40 @@
       "summary_en": "Execute and account for one attempt",
       "lines": [
         {
-          "n": 46,
+          "n": 47,
           "end": 51,
-          "zh": "每隔至多 0.2 秒重新检查停止事件，因此空队列上的线程也能退出。",
-          "en": "A timed dequeue lets an idle worker recheck the stop event every 0.2 seconds."
+          "zh": "队列为空最多等 0.2 秒。超时回到循环开头，空闲线程也能响应关闭。",
+          "en": "Wait up to 0.2 seconds for a queued job. Timing out lets an idle worker check for shutdown."
         },
         {
           "n": 52,
-          "end": 56,
-          "zh": "取到未来任务的线程等待到期，再用保存的参数调用函数。停止事件也会唤醒等待；此处醒来后仍会调用函数。",
-          "en": "A worker holds a future job until its wait ends, then restores the arguments. A stop signal can also end this wait and execution still proceeds."
+          "end": 54,
+          "zh": "任务已经出队，但可能还没到期。线程等剩余时间，关闭信号也能提前唤醒它。",
+          "en": "A claimed job may not be due. Wait out the remaining delay unless the stop event wakes the worker sooner."
         },
         {
-          "n": 57,
+          "n": 55,
+          "end": 58,
+          "zh": "醒来后执行保存的调用。若函数抛异常，记录调用栈并进入重试判断。",
+          "en": "Invoke the saved call after waking. On an exception, log its traceback and check the retry budget."
+        },
+        {
+          "n": 59,
           "end": 61,
-          "zh": "记录异常，再扣除一次重试预算。延迟随剩余预算减少而增加，上限 30 秒。",
-          "en": "Log the failure and spend one retry. The delay grows as the remaining budget shrinks and is capped at 30 seconds."
+          "zh": "失败后先扣一次预算。默认还剩一次重试时，这次重新提交要等 4 秒。",
+          "en": "Consume a retry before computing backoff. With one retry left after the decrement, this resubmission waits four seconds."
         },
         {
           "n": 62,
+          "end": 63,
+          "zh": "以相同参数和剩余预算重新提交，下一次尝试会领到新的序号和到期时间。",
+          "en": "Resubmit the same arguments and remaining budget for a new sequence number and deadline."
+        },
+        {
+          "n": 64,
           "end": 65,
-          "zh": "重试走同一条提交路径，得到新的到期时间。旧尝试无论成功与否都要结清，否则 join 将一直等待。",
-          "en": "Resubmission creates a fresh deadline. The old attempt must be marked done even on failure or join could wait forever."
+          "zh": "即使已经安排重试，也要结清刚出队的旧条目。否则 join 会一直等它。",
+          "en": "A retry is a new queue entry. Account for the old entry in finally or join will keep waiting for it."
         }
       ]
     },
