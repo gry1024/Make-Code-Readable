@@ -14,7 +14,7 @@ function el(tag, cls, value) {
 }
 function link(values, label, cls) {
   const a = el("a", cls, label);
-  a.href = "#" + new URLSearchParams(values);
+  a.href = "#" + (new URLSearchParams(values).toString() || "overview");
   return a;
 }
 function chapterLink(chapter, label, cls) {

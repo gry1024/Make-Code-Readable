@@ -10,7 +10,7 @@ function bookChapters() {
     const zh = editionFor("zh").chapters[i], en = editionFor("en").chapters[i];
     return {id:bookId(i), title:{zh:zh.title,en:en.title}, refs:zh.refs.map(r => {
       const peer = en.refs.find(x => x.file===r.file && x.start===r.start && x.end===r.end);
-      return {...r,zh:r.label,en:peer ? peer.label : r.label};
+      return {...r,zh:r.label.replaceAll("`",""),en:(peer ? peer.label : r.label).replaceAll("`","")};
     })};
   });
 }
@@ -83,6 +83,7 @@ function renderBook(container) {
     while (headings.has(key)) key = base + "-" + ++n;
     headings.set(key,h);
   });
+  let refIndex = 0;
   article.querySelectorAll("a[href]").forEach(a => {
     const href = a.getAttribute("href");
     let dest;
@@ -90,7 +91,7 @@ function renderBook(container) {
     if (dest.startsWith("source:")) {
       const ref = /^source:(.+)#L(\d+)(?:-L?(\d+))?$/.exec(dest);
       if (!ref) { a.removeAttribute("href"); return; }
-      const q = {file:ref[1],start:ref[2],end:ref[3] || ref[2]};
+      const q = {file:ref[1],start:ref[2],end:ref[3] || ref[2],ref:refIndex++};
       if (current) q.chapter = bookId(i);
       a.href = "#" + new URLSearchParams(q);
       a.classList.add("book-source");
@@ -106,9 +107,10 @@ function renderBook(container) {
       a.href = "#" + (q.toString() || "overview");
     }
   });
+  const diagrams = [];
   article.querySelectorAll("pre > code").forEach(code => {
     if (code.className === "language-mermaid") {
-      drawBookDiagram(code.parentElement,code.textContent,edition,!current);
+      diagrams.push(drawBookDiagram(code.parentElement,code.textContent,edition,!current));
     } else if (window.hljs && hljs.getLanguage(code.className.slice(9))) hljs.highlightElement(code);
   });
   if (current) {
@@ -118,7 +120,32 @@ function renderBook(container) {
     article.append(steps);
   }
   const heading = headings.get(params().get("section"));
-  if (heading) requestAnimationFrame(() => heading.scrollIntoView());
+  const resume = history.state?.resume;
+  const anchor = resume && article.querySelectorAll(".book-source")[Number(resume.ref)];
+  if (anchor && resume.hash === (location.hash || "#overview")) {
+    const content = $("content");
+    const restore = () => {
+      if (!article.isConnected) return;
+      content.scrollTop += anchor.getBoundingClientRect().top - content.getBoundingClientRect().top - resume.offset;
+    };
+    // Diagrams can change the height above the citation after the first paint.
+    // Honour any new reading gesture while those diagrams are being laid out.
+    let interrupted = false;
+    const cancel = () => { interrupted = true; };
+    const gestures = ["wheel", "touchstart", "pointerdown", "keydown"];
+    gestures.forEach(type => window.addEventListener(type, cancel, {passive:true}));
+    const align = () => { if (!interrupted) restore(); };
+    requestAnimationFrame(align);
+    Promise.allSettled(diagrams).then(() => requestAnimationFrame(() => {
+      align();
+      gestures.forEach(type => window.removeEventListener(type, cancel));
+    }));
+  } else if (params().has("at")) {
+    const cited = article.querySelectorAll(".book-source")[Number(params().get("at"))];
+    Promise.allSettled(diagrams).then(() => {
+      if (cited?.isConnected) cited.scrollIntoView({block:"center"});
+    });
+  } else if (heading) requestAnimationFrame(() => heading.scrollIntoView());
 }
 if (firstEdition) mermaid.initialize({startOnLoad:false,securityLevel:"strict",theme:"neutral",
   flowchart:{htmlLabels:false,useMaxWidth:true},sequence:{useMaxWidth:true},suppressErrorRendering:true});

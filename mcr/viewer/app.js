@@ -191,8 +191,33 @@
     walk(nested, tree, 0);
   }
 
-  function navigate(hash) {
-    if (hash !== location.hash) history.pushState(null, "", hash);
+  function tutorialOrigin() {
+    if (history.state?.origin) return history.state.origin;
+    // A source citation opened in a new tab has the chapter and reference in its URL.
+    const q = params();
+    if (!q.has("file") || !(q.has("chapter") || q.has("ref"))) return null;
+    const target = new URLSearchParams();
+    if (q.has("chapter")) target.set("chapter", q.get("chapter"));
+    if (q.has("ref")) target.set("at", q.get("ref"));
+    return {hash: "#" + target.toString()};
+  }
+
+  function navigate(hash, anchor) {
+    const previous = history.state || {};
+    const target = new URLSearchParams(hash.slice(1));
+    let next = null;
+    if (target.has("file")) {
+      let origin = tutorialOrigin();
+      if (anchor?.classList.contains("book-source")) {
+        origin = { hash:location.hash || "#overview", ref:target.get("ref"),
+          offset:anchor.getBoundingClientRect().top - $("content").getBoundingClientRect().top };
+        history.replaceState({resume:origin}, "", location.href);
+      }
+      if (origin) next = {origin};
+    } else if (previous.origin?.hash === hash) {
+      next = {resume:previous.origin};
+    }
+    if (hash !== location.hash) history.pushState(next, "", hash);
     followLocation();
   }
 
@@ -202,7 +227,7 @@
     const a = event.target.closest("a[href^='#']");
     if (!a || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
-    navigate(a.hash);
+    navigate(a.hash, a);
   });
 
   function openPath(path) {
@@ -224,6 +249,7 @@
 
   function showOverview() {
     state.view = "overview";
+    $("tutorial-return").classList.add("hidden");
     renderTree();
     $("reading").classList.add("hidden");
     $("file-note").classList.remove("visible");
@@ -323,6 +349,11 @@
   function renderFile() {
     var f = DATA.files[state.fileIndex];
     if (!f) { $("reading").innerHTML = ""; return; }
+    const back = $("tutorial-return");
+    const origin = tutorialOrigin();
+    back.classList.toggle("hidden", !origin);
+    if (origin) back.href = origin.hash;
+    back.textContent = caption("← 返回教程", "← Back to tutorial");
     $("crumb").replaceChildren();
     if (chapters.length && params().has("chapter")) {
       $("crumb").append(chapterLink(currentChapter(), currentChapter().title[state.lang]), "  ›  ");
@@ -349,7 +380,7 @@
 
       var header = document.createElement("div");
       header.className = "block-header";
-      if (isRaw) header.style.display = "none";
+      if (isRaw || !b["summary_" + key]) header.style.display = "none";
       var range = document.createElement("span");
       range.className = "range";
       range.textContent = "L" + b.start + "–" + b.end;

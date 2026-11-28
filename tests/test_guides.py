@@ -21,7 +21,9 @@ class GuideTests(unittest.TestCase):
                 return validate_file(target, root)
             self.assertEqual(validate([(1, {}), (2, {}), (3, {})]), [])
             self.assertEqual(validate([(1, {"end": 3})]), [])
-            for bad in [[(1, {"end": 2})], [(1, {"end": 3}), (2, {})], [(1, {"end": 4})]]:
+            self.assertEqual(validate([]), [])
+            self.assertEqual(validate([(1, {"end": 2})]), [])
+            for bad in [ [(1, {"end": 3}), (2, {})], [(1, {"end": 4})]]:
                 with self.subTest(bad=bad):
                     self.assertTrue(validate(bad))
 

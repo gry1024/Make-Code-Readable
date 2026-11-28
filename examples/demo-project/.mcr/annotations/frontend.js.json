@@ -62,16 +62,16 @@
       "summary_en": "Keep the last call in a burst",
       "lines": [
         {
-          "n": 1,
+          "n": 3,
           "end": 5,
-          "zh": "每次创建防抖函数都会得到独立的计时器；同一个包装函数处理的后续事件共享它。",
-          "en": "Each wrapper owns its timer. All later events handled by that wrapper share it."
+          "zh": "每个防抖函数都有自己的计时器。",
+          "en": "Each debounced function owns its timer."
         },
         {
           "n": 6,
-          "end": 9,
-          "zh": "后来的调用撤销前一次预约。经过一段安静时间，最后调用的参数和接收者才被交给 fn。",
-          "en": "A new call cancels its predecessor. After a quiet interval, fn receives the last call’s arguments and receiver."
+          "end": 7,
+          "zh": "新事件重置等待时间，只有最后一次调用会执行。",
+          "en": "Each event resets the wait. Only the last call runs."
         }
       ]
     },

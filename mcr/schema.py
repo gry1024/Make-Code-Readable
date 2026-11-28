@@ -101,24 +101,6 @@ def validate_file(ann_path: str, repo_path: str) -> list:
         for gs, ge in gaps:
             errors.append(f"{ann_path}: uncovered source lines {gs}-{ge}")
 
-        explained = set()
-        for b in blocks:
-            for ln in b.get("lines", []):
-                first = ln.get("n")
-                last = ln.get("end", first)
-                if type(first) is int and type(last) is int and 1 <= first <= last <= total:
-                    explained.update(range(first, last + 1))
-        with open(src, encoding="utf-8", errors="replace") as f:
-            src_lines = f.read().splitlines()
-        missing = [i for i, text in enumerate(src_lines, 1)
-                   if text.strip() and i not in explained]
-        if missing:
-            shown = ", ".join(str(i) for i in missing[:12])
-            more = f" … +{len(missing) - 12} more" if len(missing) > 12 else ""
-            errors.append(
-                f"{ann_path}: {len(missing)} non-blank line(s) without explanation "
-                f"(uncovered source): {shown}{more}")
-
     return errors
 
 

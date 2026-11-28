@@ -62,12 +62,6 @@
       "summary_en": "Carry an invocation across threads",
       "lines": [
         {
-          "n": 1,
-          "end": 7,
-          "zh": "队列、时钟和同步原语来自标准库，所有任务都留在当前进程。",
-          "en": "The standard library provides the queue, clock and synchronization. All jobs stay in this process."
-        },
-        {
           "n": 10,
           "end": 16,
           "zh": "保存函数、两类参数及重试预算。每个任务单独创建关键字参数字典，两个任务不会共享默认字典。",

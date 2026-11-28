@@ -59,7 +59,7 @@ button { font-family: var(--ui); cursor: pointer; }
 #sidebar {
   width: 264px; flex-shrink: 0;
   background: var(--bg-sidebar);
-  order: 1; border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
   overflow-y: auto; padding: 12px 0;
 }
 #sidebar.collapsed { display: none; }
@@ -255,7 +255,8 @@ button { font-family: var(--ui); cursor: pointer; }
   .row { grid-template-columns: minmax(0, 1fr); }
   .row .code-cell { border-right: none; }
   .row .exp-cell { padding-left: 68px; padding-bottom: 6px; color: #555555; }
-  #sidebar { position: absolute; right: 0; z-index: 10; height: calc(100% - 44px); }
+  .row .exp-cell:empty { display: none; }
+  #sidebar { position: absolute; left: 0; z-index: 10; height: calc(100% - 44px); }
 }
 /* Tutorial and editor navigation */
 #brand { padding: 0 15px; align-self: stretch; display: flex; align-items: center; background: var(--bg); border-inline: 1px solid var(--border); }
@@ -380,3 +381,5 @@ summary { cursor: pointer; font-weight: 600; }
 .book-directory li::marker { font: 12px var(--mono); color: var(--text-dim); }
 .book-index-spread .book-diagram { margin:0; }
 @media(max-width:740px) { .book-index-spread {display:block;} .book-directory {position:static;} }
+
+#tutorial-return { white-space: nowrap; color: var(--accent); }

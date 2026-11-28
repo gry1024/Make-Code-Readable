@@ -659,8 +659,8 @@ Instructions for the chapter (Generate content in {language.capitalize()} unless
 Now, directly provide a super beginner-friendly Markdown output (DON'T need ```markdown``` tags):
 """
         prompt += ("\nWhen discussing an implementation, link its actual repository-relative path "
-                   "and inclusive line range using [descriptive label](source:path/to/file.py#L10-L18). "
-                   "Check the line numbers against the file. Keep all chapter-to-chapter links.\n")
+                   "and inclusive line range using [path/to/file.py · Class.method](source:path/to/file.py#L10-L18). "
+                   "Name the actual enclosing function or qualified method in the visible link. For module-level code use its actual setting or entry point. Put the link beside the claim it explains. Verify the definition and range; keep chapter links.\n")
         chapter_content = self.respond(prompt) # Use cache only if enabled and not retrying
         # Basic validation/cleanup
         actual_heading = f"# 第 {chapter_num} 章　{abstraction_name}" if language == "chinese" else f"# Chapter {chapter_num}: {abstraction_name}"  # Use potentially translated name
