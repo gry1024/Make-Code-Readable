@@ -2,7 +2,7 @@
 
 把一个仓库编成可以离线阅读的中英双语教程。首页有完整目录和架构图，每章有独立正文、实例、图解及通往具体实现的源码链接。
 
-![教程首页与章节目录](docs/overview.png)
+![从架构图进入教程、跳转源码并返回阅读位置](docs/demo.gif)
 
 [下载离线示例](examples/reader.html) · [阅读中文 Markdown 教程](examples/demo-project/.mcr/tutorial/zh/index.md) · [Read the English tutorial](examples/demo-project/.mcr/tutorial/en/index.md)
 
