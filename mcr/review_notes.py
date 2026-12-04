@@ -5,7 +5,9 @@ Run after mcr.schema. This editorial report never generates annotations.
 import argparse
 import ast
 import json
+import re
 from bisect import bisect_left
+from collections import Counter
 from pathlib import Path
 
 
@@ -44,10 +46,12 @@ def operation_lines(path, source):
 
 def review_file(path, blocks):
     source = path.read_text(encoding="utf-8-sig", errors="replace")
+    return coverage_findings(source.splitlines(), operation_lines(path, source), blocks)
+
+
+def coverage_findings(lines, operations, blocks):
     notes = [note for block in blocks for note in block["lines"]]
     covered = {n for note in notes for n in range(note["n"], note.get("end", note["n"]) + 1)}
-    lines = source.splitlines()
-    operations = operation_lines(path, source)
     missing = [(n, lines[n - 1].strip()) for n in operations if n not in covered]
 
     # A single range across a whole file can cover all line numbers while
@@ -72,6 +76,27 @@ def review_file(path, blocks):
     return missing, continuations
 
 
+def detail_findings(operations, blocks):
+    """Flag repeated captions and unusually terse multi-operation passages for editorial review."""
+    notes = [note for block in blocks for note in block["lines"]]
+    normalized = {lang: [" ".join(n[lang].casefold().split()) for n in notes] for lang in ("zh", "en")}
+    counts = {lang: Counter(values) for lang, values in normalized.items()}
+    for i, note in enumerate(notes):
+        first, last = note["n"], note.get("end", note["n"])
+        repeated = [lang for lang in counts if counts[lang][normalized[lang][i]] > 1]
+        if repeated:
+            yield first, last, "identical explanation at another source location (" + ", ".join(repeated) + ")"
+        hits = bisect_left(operations, last + 1) - bisect_left(operations, first)
+        if hits < 2:
+            continue
+        # A screening signal, not a minimum length for a good note. Check either translation.
+        zh = re.findall(r"[\u3400-\u9fff]|[\w]+", note["zh"], flags=re.ASCII)
+        en = re.findall(r"\b[\w'-]+\b", note["en"])
+        terse = [lang for lang, short in (("zh", len(zh) <= 16), ("en", len(en) <= 7)) if short]
+        if terse:
+            yield first, last, f"brief caption across {hits} operations ({', '.join(terse)}): check mechanism and consequence"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", type=Path)
@@ -91,17 +116,27 @@ def main():
         parser.error("no manifest entries or annotation files found")
     total = 0
     continued = 0
+    detail = 0
     for name in sorted(files):
-        missing, continuations = review_file(args.repo / name, annotations.get(name, []))
-        if missing or continuations:
+        path = args.repo / name
+        source = path.read_text(encoding="utf-8-sig", errors="replace")
+        operations = operation_lines(path, source)
+        blocks = annotations.get(name, [])
+        missing, continuations = coverage_findings(source.splitlines(), operations, blocks)
+        findings = list(detail_findings(operations, blocks))
+        if missing or continuations or findings:
             print(name)
             for n, code in missing:
                 print(f"  L{n}: {code}")
             for first, last in continuations:
                 print(f"  L{first}-L{last}: covered only by a note from an earlier paragraph")
+            for first, last, reason in findings:
+                print(f"  L{first}-L{last}: {reason}")
             total += len(missing)
             continued += len(continuations)
+            detail += len(findings)
     print(f"{len(files)} files reviewed; {total} uncovered operation starts, {continued} paragraphs to inspect for grouping.")
+    print(f"{detail} notes to inspect for explanatory detail.")
 
 
 if __name__ == "__main__":

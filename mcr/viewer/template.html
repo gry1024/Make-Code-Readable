@@ -9,7 +9,7 @@
 <body>
 <div id="app">
   <header id="topbar">
-    <button id="sidebar-toggle" title="Toggle file tree">☰</button>
+    <button type="button" id="sidebar-toggle" class="hidden" aria-controls="sidebar">☰ <span id="expand-label">展开导航</span></button>
     <div id="brand">Make Code Readable</div>
     <a id="tutorial-return" class="hidden"></a>
     <div id="crumb"></div>
@@ -20,8 +20,9 @@
   </header>
   <div id="main">
     <nav id="sidebar">
+      <div class="nav-heading"><button id="overview-btn">▦ <span id="overview-label">仓库架构图</span></button>
+        <button type="button" id="sidebar-collapse" aria-controls="sidebar">‹ <span id="collapse-label">收起</span></button></div>
       <div id="repo-name"></div>
-      <button id="overview-btn">▦ <span id="overview-label">仓库总览</span></button>
       <div id="file-tree"></div>
     </nav>
     <div id="content">

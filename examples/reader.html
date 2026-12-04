@@ -104,13 +104,11 @@ button { font-family: var(--ui); cursor: pointer; }
 
 /* ---------- overview ---------- */
 #overview { padding: 26px 34px 60px; max-width: 1100px; }
-.ov-head h2 { margin: 0 0 10px; font-size: 22px; }
 .ov-summary { font-size: 14px; line-height: 1.8; color: #414141; max-width: 760px; }
 .ov-summary code, .ov-desc code {
   font-family: var(--mono); font-size: .92em;
   background: #EFEFEF; color: var(--accent); border-radius: 4px; padding: 0 4px;
 }
-.ov-stats { margin: 12px 0 22px; font-size: 12px; color: var(--text-dim); }
 .ov-tree { border-top: 1px solid var(--border); }
 .ov-row {
   display: flex; align-items: baseline; gap: 14px;
@@ -262,7 +260,7 @@ button { font-family: var(--ui); cursor: pointer; }
   .row .code-cell { border-right: none; }
   .exp-cell { padding-left: 68px; padding-bottom: 6px; color: #555555; }
   .exp-cell:empty { display: none; }
-  #sidebar { position: absolute; left: 0; z-index: 10; height: calc(100% - 44px); }
+
 }
 /* Tutorial and editor navigation */
 #brand { padding: 0 15px; align-self: stretch; display: flex; align-items: center; background: var(--bg); border-inline: 1px solid var(--border); }
@@ -317,7 +315,6 @@ a:hover { text-decoration: underline; }
 .source-link small { display: block; font: 12px var(--mono); color: var(--text-dim); }
 .relations { margin-top: 17px; }
 .relations a { display: block; color: #485662; margin: 5px 0; font-size: 13px; }
-.steps { display: flex; gap: 20px; margin-top: 16px; }
 .file-index { margin-top: 22px; }
 summary { cursor: pointer; font-weight: 600; }
 #file-note { display: none; }
@@ -333,7 +330,7 @@ summary { cursor: pointer; font-weight: 600; }
 .row.target-line { background: #e9f2fb; box-shadow: inset 3px 0 #4082ae; }
 .exp-cell .source-link { display: inline; font: 11px var(--mono); margin-right: 6px; color: #536b7c; }
 @media(max-width: 900px) {
-  #sidebar { width: min(75vw, 285px); }
+  #sidebar { width: clamp(114px, 30vw, 205px); }
   #file-note.visible { display: block; }
   .file-heading { border: 0; }
 }
@@ -375,7 +372,6 @@ summary { cursor: pointer; font-weight: 600; }
 .book-diagram { margin: 18px 0; overflow-x: auto; text-align: center; }
 .book-diagram svg { min-width: min(440px, 100%); vertical-align: middle; }
 .book-diagram g[role=link] { cursor: pointer; }
-.book-steps { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; border-top: 1px solid var(--border); padding-top: 15px; }
 @media(max-width:900px) { .book-layout { display:block; } .book-nav { position:static; margin-bottom:20px; } }
 
 .book-home, .book-home .book-page { max-width: 100%; }
@@ -397,6 +393,107 @@ summary { cursor: pointer; font-weight: 600; }
 .passage-lines .exp-cell:empty { display: none; }
 .passage > .exp-cell { border-left: 2px solid var(--border); margin-left: -1px; }
 .passage:has(.target-line) > .exp-cell { border-left-color: var(--accent); }
+.passage-note { margin: 0; overflow-wrap: anywhere; line-height: 1.68; }
+.passage-note + .passage-note { margin-top: .55em; }
+.exp-cell .source-link + .passage-note { margin-top: .15em; }
+
+/* Single world coordinate system for the directory tree, its labels and its edges. */
+#app.board-open #font-dec, #app.board-open #font-inc { display: none; }
+#app.board-open #topbar { background: white; gap: 12px; padding-inline: clamp(12px,2vw,28px); }
+#app.board-open #crumb { border-left: 1px solid #d9dfe4; padding-left: 18px; margin: 0; font: 12px var(--ui); }
+.nav-heading { display:flex; align-items:center; gap:2px; padding:0 6px 9px; }
+.nav-heading #overview-btn { flex:1; min-width:0; width:auto; margin:0; padding:6px 4px; text-align:left; }
+#overview-btn[aria-current="page"] { background:#e3edf0; border-radius:5px; color:#264c60; }
+#sidebar-collapse span, #expand-label { font: 12px var(--ui); vertical-align:middle; }
+#sidebar-collapse { flex:none; padding-inline:6px; height:27px; font:21px/1 var(--ui); border:1px solid #cbd6d7; border-radius:5px; background:transparent; color:#425c66; }
+#overview.file-board { display:flex; flex-direction:column; }
+.file-board .tree-stage { position:relative; inset:auto; flex:1; min-height:0; }
+.structure-heading { flex:none; padding:10px clamp(10px,2vw,25px); border-bottom:1px solid #dce4e4; background:white; }
+.structure-heading p { margin:5px 0 0; font:13px/1.5 var(--ui); color:#4f5f65; max-height:4.5em; overflow:auto; }
+.structure-back { display:inline-block; color:#275772; font:600 13px/1.5 var(--ui); text-decoration:none; }
+.structure-back:hover { text-decoration:underline; }
+@media(max-width:640px) {
+  .nav-heading {padding:0 3px 7px;} .nav-heading #overview-btn {font-size:11px;}
+  #sidebar-collapse {width:22px; padding:0;} #collapse-label {display:none;} #repo-name {padding-inline:5px; overflow-wrap:anywhere;}
+  .tree-controls { flex-wrap:wrap; justify-content:center; width:max-content; }
+}
+.board-articles { color: #45596a; font: 12px var(--ui); text-decoration: none; white-space: nowrap; }
+.board-articles:hover { text-decoration: underline; }
+#app.board-open #content { overflow: hidden; min-width: 0; }
+#overview.whiteboard { position: relative; isolation: isolate; width: 100%; height: 100%; max-width: none; margin: 0; padding: 0; overflow: hidden; }
+.tree-stage {
+  position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; cursor: grab;
+  background-color: #fdfefd; background-image: radial-gradient(circle,#dce2df .8px,transparent 1px);
+  background-size: 19px 19px;
+}
+.tree-stage.panning, .tree-stage.panning * { cursor: grabbing; }
+.tree-scene { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; }
+.tree-edges { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.tree-edges path { fill: none; stroke: var(--branch); stroke-opacity: .54; stroke-width: 1.65; }
+.tree-edges path.on-route { stroke-opacity: 1; stroke-width: 2.4; }
+.map-node {
+  position: absolute; transform: translateY(-50%); display: flex; gap: 6px; align-items: center; text-align: left;
+  margin: 0; padding: 0 5px; height: 28px; border: 1px solid transparent; border-radius: 5px;
+  background: #fdfefd; color: #25313c; white-space: nowrap; font: 400 15px/1 var(--mono); cursor: pointer;
+}
+.map-node svg, .board-control svg {
+  display: block; flex: 0 0 auto; width: 17px; height: 17px; fill: none; stroke: currentColor;
+  stroke-width: 1.55; stroke-linejoin: round; stroke-linecap: round;
+}
+.map-node svg { color: var(--branch); }
+.map-node.node-file { background: transparent; }
+.node-file .node-name { background: #fdfefd; }
+.map-node.node-dir {
+  background: color-mix(in srgb,var(--branch) 7%,white); border-color: color-mix(in srgb,var(--branch) 38%,white);
+  height: 31px; padding-inline: 8px; gap: 6px; font-weight: 600;
+}
+.node-fold { margin-left: auto; font: 600 11px/1 var(--ui); color: var(--branch); }
+.map-node.node-root {
+  height: 40px; padding: 0 13px; gap: 8px; border-radius: 8px; color: white; background: #243d4b;
+  border-color: #243d4b; font: 600 19px/1 var(--ui);
+}
+.node-root svg { width: 19px; height: 19px; color: #d8eae8; }
+.map-node.on-route:not(.node-root), .map-node:focus-visible:not(.node-root) {
+  background: color-mix(in srgb,var(--branch) 10%,white); border-color: var(--branch);
+}
+.map-node.on-route .node-name { background: transparent; }
+.map-node:focus-visible, .board-control:focus-visible, .tip-action:focus-visible { outline: 2px solid #1d6380; outline-offset: 2px; }
+.tree-controls {
+  position: absolute; z-index: 2; bottom: max(16px,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; max-width: calc(100% - 14px); padding: 3px;
+  border: 1px solid #cfd7d8; border-radius: 10px; background: white; box-shadow: 0 2px 8px #263b3810;
+}
+.board-control { height: 33px; min-width: 35px; padding: 0 7px; display: grid; place-items: center; color: #354d58;
+  background: transparent; border: 0; border-radius: 6px; font: 19px var(--ui); white-space: nowrap; }
+.board-control[data-action="actual"] { min-width: 47px; font: 12px var(--mono); }
+.board-control[data-action="fit"], .board-control[data-action="fold"] { border-left: 1px solid #e0e5e5; border-radius: 0 5px 5px 0; }
+.board-control[data-action="fold"] { font: 12px var(--ui); padding-inline: 12px; }
+.board-control:hover, .tip-action:hover { background: #edf2f2; }
+.board-control:disabled { opacity: .4; }
+.tree-tip {
+  position: absolute; z-index: 4; width: max-content; max-width: min(420px,calc(100% - 12px));
+  max-height: min(440px,58vh,calc(100% - 12px)); overflow-y: auto; overscroll-behavior: contain; padding: 13px 16px 14px; background: #fff;
+  border: 1px solid #cdd6d9; border-left: 3px solid var(--branch); border-radius: 8px; color: #283740;
+  box-shadow: 0 5px 20px #1c363b1a; overflow-wrap: anywhere;
+}
+.tree-tip[hidden] { display: none; }
+.tip-kind { display: block; color: #63717b; font: 11px/1.5 var(--ui); }
+.tip-path { display: block; margin: 2px 0 6px; color: #243641; font: 600 14px/1.4 var(--mono); }
+#overview .tip-purpose { margin: 0; color: #33434c; font: 14px/1.65 var(--ui); white-space: pre-line; }
+.tip-definitions { border-top: 1px solid #dde5e5; margin-top: 10px; padding-top: 8px; }
+.tip-definitions h3 { margin: 0 0 5px; color: #46616d; font: 600 12px/1.4 var(--ui); }
+.tip-definitions dl, .tip-definitions dd { margin: 0; }
+.tip-definitions dt { display: flex; align-items: baseline; gap: 10px; justify-content: space-between; margin-top: 6px; }
+.tip-definitions code { overflow-wrap: anywhere; font: 600 13px/1.45 var(--mono); }
+.tip-line { font: 11px var(--mono); color: #687983; }
+.tip-definitions dd { color: #33434c; font: 13px/1.55 var(--ui); }
+.tip-action { display: block; margin-top: 10px; padding: 5px 9px; border: 1px solid #cdd8dc; border-radius: 5px; background: white; color: #284c60; }
+@media (max-width: 600px) {
+  #app.board-open #crumb { border: 0; padding: 0; }
+  #app.board-open #topbar { gap: 8px; }
+  .tree-controls { bottom: max(9px,env(safe-area-inset-bottom)); }
+}
+
 @media (max-width: 900px) {
   .passage { display: block; }
   .passage > .exp-cell { border-left: 0; margin-left: 0; }
@@ -427,7 +524,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.*/</style>
 <body>
 <div id="app">
   <header id="topbar">
-    <button id="sidebar-toggle" title="Toggle file tree">☰</button>
+    <button type="button" id="sidebar-toggle" class="hidden" aria-controls="sidebar">☰ <span id="expand-label">展开导航</span></button>
     <div id="brand">Make Code Readable</div>
     <a id="tutorial-return" class="hidden"></a>
     <div id="crumb"></div>
@@ -438,8 +535,9 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.*/</style>
   </header>
   <div id="main">
     <nav id="sidebar">
+      <div class="nav-heading"><button id="overview-btn">▦ <span id="overview-label">仓库架构图</span></button>
+        <button type="button" id="sidebar-collapse" aria-controls="sidebar">‹ <span id="collapse-label">收起</span></button></div>
       <div id="repo-name"></div>
-      <button id="overview-btn">▦ <span id="overview-label">仓库总览</span></button>
       <div id="file-tree"></div>
     </nav>
     <div id="content">
@@ -4537,7 +4635,7 @@ cytoscape/dist/cytoscape.esm.mjs:
 globalThis["mermaid"] = globalThis.__esbuild_esm_mermaid_nm["mermaid"].default;
 </script>
 
-<script>window.MCR_DATA = {"repo": "demo-project", "generated": "2026-11-29 01:45", "files": [{"path": "frontend.js", "language": "javascript", "note_zh": "三个可独立使用的浏览器工具控制操作发生的时机。`debounce` 合并密集事件，`ApiClient` 管理一次请求的重试预算，`poll` 等一次操作结束再开始计时。", "note_en": "Three independent browser helpers control when work happens. debounce coalesces bursts, ApiClient budgets a request’s retries, and poll starts its interval after an operation settles.", "code": "// Small browser helpers: debounce, API client, and a polling subscriber.\n\nexport function debounce(fn, wait = 300) {\n  let timer = null;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn.apply(this, args), wait);\n  };\n}\n\nexport class ApiClient {\n  constructor(baseUrl, { timeout = 8000, retries = 2 } = {}) {\n    this.baseUrl = baseUrl.replace(/\\/$/, \"\");\n    this.timeout = timeout;\n    this.retries = retries;\n  }\n\n  async request(path, options = {}) {\n    const controller = new AbortController();\n    const timer = setTimeout(() => controller.abort(), this.timeout);\n    let lastError;\n    for (let attempt = 0; attempt <= this.retries; attempt++) {\n      try {\n        const resp = await fetch(this.baseUrl + path, {\n          ...options,\n          signal: controller.signal,\n          headers: { \"Content-Type\": \"application/json\", ...options.headers },\n        });\n        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n        return await resp.json();\n      } catch (err) {\n        lastError = err;\n        if (err.name === \"AbortError\") break;\n        await new Promise((r) => setTimeout(r, 2 ** attempt * 200));\n      }\n    }\n    clearTimeout(timer);\n    throw lastError;\n  }\n\n  get(path) {\n    return this.request(path);\n  }\n\n  post(path, body) {\n    return this.request(path, { method: \"POST\", body: JSON.stringify(body) });\n  }\n}\n\nexport function poll(fn, interval, shouldStop) {\n  let stopped = false;\n  async function tick() {\n    while (!stopped && !shouldStop()) {\n      try {\n        await fn();\n      } catch (err) {\n        console.warn(\"poll iteration failed\", err);\n      }\n      await new Promise((r) => setTimeout(r, interval));\n    }\n  }\n  tick();\n  return () => { stopped = true; };\n}\n", "symbols": [{"name": "debounce", "start": 3, "end": 9, "zh": "只保留最后一次事件", "en": "Coalesces events into one trailing call"}, {"name": "ApiClient", "start": 11, "end": 48, "zh": "管理 HTTP 请求策略", "en": "Holds the HTTP policy"}, {"name": "ApiClient.constructor", "start": 12, "end": 16, "zh": "保存端点与默认预算", "en": "Stores the endpoint and budgets"}, {"name": "ApiClient.request", "start": 18, "end": 39, "zh": "执行请求并控制重试与超时", "en": "Executes attempts under one deadline"}, {"name": "ApiClient.get", "start": 41, "end": 43, "zh": "读取资源", "en": "Reads a resource"}, {"name": "ApiClient.post", "start": 45, "end": 47, "zh": "发送 JSON", "en": "Sends JSON"}, {"name": "poll", "start": 50, "end": 64, "zh": "串行轮询，返回停止函数", "en": "Polls serially and returns a stop function"}], "blocks": [{"start": 1, "end": 10, "summary_zh": "只执行一串事件中的最后一次调用", "summary_en": "Keep the last call in a burst", "lines": [{"n": 3, "end": 5, "zh": "每次 debounce 都创建一份独立 timer；只有同一个返回函数的连续调用才会互相取消，因此不同输入框可独立防抖。", "en": "Each debounce call creates its own timer. Only calls through the same returned wrapper cancel each other, allowing independent inputs to debounce separately."}, {"n": 6, "end": 6, "zh": "新事件先撤掉之前预约的调用。假设 A、B 两次输入相隔 100 毫秒且 wait=300，B 到来时 A 的回调尚未执行，会被取消。", "en": "Cancel the previously scheduled call. If input B follows A after 100 ms with wait=300, A is still pending and is canceled."}, {"n": 7, "end": 7, "zh": "重新从最后一次事件开始计时，到期才使用这次调用的 this 和实参执行 fn。上例最终只执行 B，时间约在 B 后 300 毫秒。", "en": "Restart the wait from the latest event and preserve that call's receiver and arguments. In the example only B executes, about 300 ms after B arrived."}]}, {"start": 11, "end": 17, "summary_zh": "同一客户端共享基础地址和策略", "summary_en": "Share endpoint and policy across calls", "lines": [{"n": 11, "end": 13, "zh": "构造器把一项基础 URL 交给后面的每次请求。去掉末尾斜杠后，路径以 / 开头时拼接结果只有一个分隔符。", "en": "Store a base URL for subsequent calls and strip a trailing slash so an input path starting with / produces one separator."}, {"n": 14, "end": 16, "zh": "timeout 是一次 request 的总时间预算，retries 是初次失败后允许再试的次数，二者会在不同的控制层生效。", "en": "timeout is a budget for one request call; retries counts attempts after the initial one. They operate at different levels."}]}, {"start": 18, "end": 40, "summary_zh": "一次逻辑请求可包含多次网络尝试", "summary_en": "One logical request may span several attempts", "lines": [{"n": 18, "end": 20, "zh": "首次 fetch 前就启动同一个中止时钟。即使第二次尝试较晚开始，它也只能用总预算里剩余的时间。", "en": "Start one abort timer before the first fetch. A later attempt gets only what remains of that common deadline."}, {"n": 21, "end": 23, "zh": "保存最近一次异常供终止时抛出；从 attempt=0 到 retries 均进入循环，默认两次重试对应最多三次请求。", "en": "Keep the latest exception for the final throw. Loop inclusively from attempt zero to retries, so two retries allow three requests."}, {"n": 24, "end": 28, "zh": "把调用方的请求选项传给 fetch，但中止信号由整个 request 统一控制。请求头先设 JSON 默认值，调用方同名键最后覆盖。", "en": "Forward caller options but attach the shared abort signal. Start headers with a JSON default and apply caller overrides last."}, {"n": 29, "end": 29, "zh": "fetch 遇到 HTTP 404、500 也可能正常返回 Response。这里显式把非成功状态转为异常，才会进入下方的重试路径。", "en": "fetch can resolve with a Response for HTTP 404 or 500. Convert non-success status into an exception so the retry path sees it."}, {"n": 30, "end": 30, "zh": "await 把 JSON 解析放在 try 内，解析失败也能被捕获。解析成功便直接返回，这条成功路径会绕过循环后的 clearTimeout。", "en": "Await JSON parsing inside the try so parse failures can be caught. Successful parsing returns immediately, bypassing the cleanup after the loop."}, {"n": 31, "end": 33, "zh": "记住真正的失败原因。若错误是 AbortError，所有后续请求都复用这个已中止的信号，因此直接退出。", "en": "Keep the actual failure. Break on AbortError because all later attempts would share the same already-aborted signal."}, {"n": 34, "end": 34, "zh": "其他错误先退避 200、400、800 毫秒……。等待也耗用同一个超时预算，而且最后一次尝试失败同样会执行这里。", "en": "Other failures wait 200, 400, 800 ms and so on. Waiting also consumes the shared deadline, and the final failed attempt still takes this path."}, {"n": 37, "end": 39, "zh": "循环结束时释放定时器，并抛出最后留存的错误，调用方由此可区分请求成功和重试耗尽。", "en": "Clear the timer when the loop ends and rethrow the saved error so callers can distinguish success from exhausted attempts."}]}, {"start": 41, "end": 49, "summary_zh": "把常用 HTTP 方法交给同一请求策略", "summary_en": "Route common HTTP methods through one policy", "lines": [{"n": 41, "end": 43, "zh": "get 把路径交给 request，不额外设置 method，实际使用 fetch 默认的 GET，因此共享相同的超时和错误处理。", "en": "Delegate get to request without specifying a method, using fetch's default GET and the same timeout and error handling."}, {"n": 45, "end": 48, "zh": "post 将对象序列化为 JSON 字符串再交给统一入口。重试时是重新发出写请求，调用端需知道这个写操作是否可重复执行。", "en": "Serialize the object as JSON and delegate a POST. A retry sends the write again, making the operation's repeatability relevant."}]}, {"start": 50, "end": 64, "summary_zh": "一次轮询完成后才安排下一次", "summary_en": "Space polling attempts after completion", "lines": [{"n": 50, "end": 53, "zh": "停止条件有两处来源：调用者可触发本地开关，也可让外部 shouldStop 返回真。循环在每次开始前检查两者。", "en": "Stop via the returned local switch or the caller's external predicate. Check both before beginning each iteration."}, {"n": 54, "end": 55, "zh": "await 当前轮完成才继续，所以即使 fn 耗时超过 interval，同一订阅也不会同时跑两个请求。", "en": "Await the current operation. Even if fn takes longer than interval, one subscription never runs two operations concurrently."}, {"n": 56, "end": 59, "zh": "某次错误只记录下来，随后仍等完整 interval。两轮的开始时间差包含本轮工作时间和等待时间。", "en": "Log a failure and still wait the interval. Time between starts includes both the work of the current iteration and the subsequent wait."}, {"n": 62, "end": 64, "zh": "先启动第一轮，再返回停止函数。停止开关不会主动取消正在进行的 fn；下一次检查循环条件时才结束。", "en": "Start the first iteration immediately and return a stop function. Stopping does not cancel a running fn; the next loop check observes it."}]}]}, {"path": "task_queue.py", "language": "python", "note_zh": "调用方交给 `TaskQueue` 一个函数和参数。`Task` 把它们保存到稍后执行，工作线程管理到期时间、重试和完成计数。", "note_en": "A caller supplies a function and its arguments. Task captures the invocation for later, while TaskQueue manages due times, retries and completion.", "code": "\"\"\"A tiny in-process task queue with worker threads and retry support.\"\"\"\n\nimport queue\nimport threading\nimport time\nimport traceback\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass Task:\n    fn: object\n    args: tuple = ()\n    kwargs: dict = field(default_factory=dict)\n    retries_left: int = 2\n    delay: float = 0.0\n\n\nclass TaskQueue:\n    \"\"\"Run callables on a pool of daemon workers.\n\n    Failed tasks are retried with exponential backoff until\n    `retries_left` reaches zero. The queue is deliberately\n    dependency-free so it can be dropped into any project.\n    \"\"\"\n\n    def __init__(self, workers=4):\n        self._queue = queue.PriorityQueue()\n        self._workers = []\n        self._seq = 0\n        self._lock = threading.Lock()\n        self._stopped = threading.Event()\n        for i in range(workers):\n            t = threading.Thread(target=self._run, name=f\"worker-{i}\", daemon=True)\n            t.start()\n            self._workers.append(t)\n\n    def submit(self, fn, *args, retries=2, delay=0.0, **kwargs):\n        \"\"\"Schedule `fn(*args, **kwargs)`; returns immediately.\"\"\"\n        with self._lock:\n            self._seq += 1\n            seq = self._seq\n        task = Task(fn=fn, args=args, kwargs=kwargs, retries_left=retries, delay=delay)\n        self._queue.put((time.monotonic() + delay, seq, task))\n\n    def _run(self):\n        while not self._stopped.is_set():\n            try:\n                run_at, _, task = self._queue.get(timeout=0.2)\n            except queue.Empty:\n                continue\n            wait = run_at - time.monotonic()\n            if wait > 0:\n                self._stopped.wait(wait)\n            try:\n                task.fn(*task.args, **task.kwargs)\n            except Exception:\n                traceback.print_exc()\n                if task.retries_left > 0:\n                    task.retries_left -= 1\n                    backoff = min(2 ** (3 - task.retries_left), 30)\n                    self.submit(task.fn, *task.args, retries=task.retries_left,\n                                delay=backoff, **task.kwargs)\n            finally:\n                self._queue.task_done()\n\n    def join(self):\n        \"\"\"Block until every queued task has finished.\"\"\"\n        self._queue.join()\n\n    def shutdown(self):\n        self._stopped.set()\n        for t in self._workers:\n            t.join(timeout=1)\n", "symbols": [{"name": "Task", "start": 11, "end": 16, "zh": "保存一次可重试的调用", "en": "Carries a retryable invocation"}, {"name": "TaskQueue", "start": 19, "end": 74, "zh": "协调调度、执行与退出", "en": "Coordinates scheduling, execution and shutdown"}, {"name": "TaskQueue.__init__", "start": 27, "end": 36, "zh": "启动消费同一队列的线程", "en": "Starts workers sharing one queue"}, {"name": "TaskQueue.submit", "start": 38, "end": 44, "zh": "给任务分配到期时间和平局序号", "en": "Assigns a deadline and a tie-breaker"}, {"name": "TaskQueue._run", "start": 46, "end": 65, "zh": "执行并在失败后重新入队", "en": "Runs an attempt and requeues eligible failures"}, {"name": "TaskQueue.join", "start": 67, "end": 69, "zh": "等待所有队列条目结清", "en": "Waits for all queue entries"}, {"name": "TaskQueue.shutdown", "start": 71, "end": 74, "zh": "通知线程结束循环", "en": "Signals workers to leave the loop"}], "blocks": [{"start": 1, "end": 18, "summary_zh": "一次调用如何跨线程保存", "summary_en": "Carry an invocation across threads", "lines": [{"n": 10, "end": 14, "zh": "Task 保存的是尚未运行的函数及其参数。每个实例单独建立 kwargs 字典，所以为下一次尝试准备参数时不会意外改到另一项任务。", "en": "Task captures a callable and arguments before execution. Each instance owns its kwargs dictionary so preparing a retry cannot accidentally change another task."}, {"n": 15, "end": 16, "zh": "默认可重试 2 次，另加首次尝试最多运行 3 次。delay 是本次入队等待的秒数，下一次重试会重新计算。", "en": "Two retries allow up to three attempts including the initial run. delay belongs to this queue entry and is recalculated on resubmission."}]}, {"start": 19, "end": 37, "summary_zh": "在接收任务前启动工作线程", "summary_en": "Start the consumers before accepting jobs", "lines": [{"n": 19, "end": 25, "zh": "这组后台线程共享同一个进程。若函数做完一部分外部写入才抛异常，自动重试会再次调用它，调用方需要考虑重复执行的结果。", "en": "Workers share one process. If a task performs part of an external write before raising, retry invokes it again, so callers need to account for repeated effects."}, {"n": 27, "end": 29, "zh": "所有 worker 从同一个优先队列取件，按最早到期时间选条目。另存线程句柄，关闭时才能等候具体线程。", "en": "All workers take items from one deadline-ordered queue. Keep their handles so shutdown can later wait on the actual threads."}, {"n": 30, "end": 32, "zh": "递增序号为相同到期时间打破平局，锁保护领号这一步。停止事件是共享状态，线程不用各自维护退出通知。", "en": "A locked sequence counter breaks deadline ties. One shared event communicates shutdown to all workers."}, {"n": 33, "end": 36, "zh": "每个线程从同一个 _run 开始；daemon 线程不会阻止进程退出，所以需要排空任务时应该在关闭前调用 join。", "en": "Start each daemon at the same _run loop. Daemons do not keep the process alive, so callers needing all work completed use join before shutdown."}]}, {"start": 38, "end": 45, "summary_zh": "把相对延迟转成可排序的截止时间", "summary_en": "Convert a delay into a sortable deadline", "lines": [{"n": 38, "end": 39, "zh": "submit 接收函数而不立即调用它。调用者可继续工作，真正的执行发生在另一个线程达到到期时间之后。", "en": "submit accepts a function without calling it. The caller can continue while a worker eventually runs the scheduled call."}, {"n": 40, "end": 42, "zh": "锁只覆盖取唯一序号。例如两个线程同时提交并得到相同截止时间，两个不同序号仍让条目可以稳定排序。", "en": "Lock only the allocation of unique IDs. Two simultaneous submissions with identical deadlines still have distinct sortable tie-breakers."}, {"n": 43, "end": 43, "zh": "把函数和两类实参连同剩余预算封装成一个 Task，worker 领取后可以复原同一次调用。", "en": "Package the callable, positional and keyword arguments and remaining budget as one Task for the worker to replay."}, {"n": 44, "end": 44, "zh": "入队键按单调时钟的到期时间、序号排序。系统墙钟回拨不会改变等待长度，时间相等时也不用比较 Task 对象。", "en": "Order entries by monotonic deadline and sequence. Wall-clock jumps do not affect the wait, and ties never require comparing Task objects."}]}, {"start": 46, "end": 66, "summary_zh": "执行一次尝试并结清队列计数", "summary_en": "Execute and account for one attempt", "lines": [{"n": 46, "end": 47, "zh": "工作循环先查停止事件，已请求退出时不再领取新条目。这个检查位于循环顶部，所以已领到的任务可能仍会完成。", "en": "Check for shutdown before claiming more work. The check sits at the top of the loop, so an already claimed task can still run."}, {"n": 48, "end": 51, "zh": "空队列最多等 0.2 秒。超时异常表示暂时无任务，回到循环检查退出信号，而不是让后台线程死亡。", "en": "An empty queue blocks for at most 0.2 seconds. A timeout loops back to check shutdown instead of terminating the worker."}, {"n": 52, "end": 54, "zh": "已领任务的截止时间减去当前时刻就是剩余等待。若任务已过期，直接执行；否则等待到期或被停止事件提前唤醒。", "en": "Subtract now from the claimed deadline. Overdue jobs run immediately; future jobs wait for their deadline or an earlier stop signal."}, {"n": 55, "end": 58, "zh": "唤醒后按保存的参数执行函数，这里没有再次检查停止标志。若函数抛异常，先打印原始堆栈，再决定是否重试。", "en": "Invoke the saved arguments after waking without checking stop again at this point. Log the original traceback on failure before considering a retry."}, {"n": 59, "end": 61, "zh": "仍有预算才重试。默认预算从 2 减到 1 后等待 4 秒，第二次失败减到 0 后等待 8 秒，下一次失败就不再提交。", "en": "With a default budget of two, decrement to one and wait four seconds, then to zero and wait eight seconds. A subsequent failure cannot resubmit."}, {"n": 62, "end": 63, "zh": "将原函数和参数连同剩余预算重新提交。新条目获得新的到期时间和序号，所以等待中的重试不会占用当前运行栈。", "en": "Resubmit the same callable and arguments with the reduced budget. A new deadline and queue entry represent the pending retry outside the current call stack."}, {"n": 64, "end": 65, "zh": "无论成功、放弃还是已经安排重试，都要结清刚领取的旧条目。漏掉这一项会使 join 一直等待尚未归零的计数。", "en": "Always account for the claimed entry, whether it succeeded, exhausted its budget or created a retry. Otherwise join waits on an outstanding count forever."}]}, {"start": 67, "end": 74, "summary_zh": "等待任务与停止线程是两种操作", "summary_en": "Waiting for work and stopping workers", "lines": [{"n": 67, "end": 69, "zh": "join 等待队列的未完成计数归零。重试先入队、旧尝试随后结清，因此这个等待也包括已安排的后续尝试。", "en": "Wait until the unfinished-entry count reaches zero. A retry enters before the old attempt is marked done, so that retry is included in the wait."}, {"n": 71, "end": 74, "zh": "通知线程停止，再对每个线程最多等一秒。它不会替你排空队列，且 join 的超时是逐线程计算。", "en": "Signal shutdown and wait up to one second per worker. This does not drain the queue, and the timeout applies separately to each thread."}]}]}], "book": {"zh": {"index": "# demo-project 项目教程\n\n追踪一次延迟发送，从保存调用、按截止时间排队，到工作线程执行和失败后重新入队。后两章转到浏览器，比较 HTTP 重试、防抖与轮询各自由谁计时。\n\n```mermaid\nflowchart TD\n    A0[\"把一次调用装进任务\"]\n    A1[\"到期时间与稳定排序\"]\n    A2[\"工作线程的一次尝试\"]\n    A3[\"重试为何再次入队\"]\n    A4[\"浏览器请求共享的时间预算\"]\n    A5[\"连续事件与串行轮询\"]\n    A0 -- \"函数与实参\" --> A1\n    A1 -- \"取出最早到期条目\" --> A2\n    A2 -- \"执行抛出异常\" --> A3\n    A3 -- \"带延迟重新提交\" --> A1\n```\n\n## 章节目录\n\n1. [把一次调用装进任务](01_把一次调用装进任务.md)\n2. [到期时间与稳定排序](02_到期时间与稳定排序.md)\n3. [工作线程的一次尝试](03_工作线程的一次尝试.md)\n4. [重试为何再次入队](04_重试为何再次入队.md)\n5. [浏览器请求共享的时间预算](05_浏览器请求共享的时间预算.md)\n6. [连续事件与串行轮询](06_连续事件与串行轮询.md)\n\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "chapters": [{"name": "01_把一次调用装进任务.md", "title": "把一次调用装进任务", "markdown": "# 第 1 章　把一次调用装进任务\n\n假设调用方要在两秒后执行 `send(\"ready\")`。现在调用 send 会立即发送；只保存名字又会丢掉参数。任务对象把函数本身和这次调用的实参放在一起，生产者和消费者便不必在同一时间运行。\n\n## 保存的是什么\n\n```python\njob = Task(fn=send, args=(\"ready\",), retries_left=2)\njob.fn(*job.args, **job.kwargs)\n```\n\n第一行描述工作，第二行才发生发送。任务还带有关键字参数和剩余重试次数。默认关键字字典为每个任务重新创建，因此一个任务对字典的修改不会污染下一个任务的默认值。[`task_queue.py · L10–16`](source:task_queue.py#L10-L16)。\n\n## 由谁决定何时运行\n\n调用方把函数交给 submit。submit 只创建记录并入队，返回值不会携带 send 的结果。消费者稍后才恢复这次调用。接下来要解决的问题是：同时有几个任务在等，哪一个先拿到线程？[`task_queue.py · TaskQueue.submit`](source:task_queue.py#L38-L44)。\n\n下一章 · [到期时间与稳定排序](02_到期时间与稳定排序.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 10, "end": 16, "label": "`task_queue.py · L10–16`"}, {"file": "task_queue.py", "start": 38, "end": 44, "label": "`task_queue.py · TaskQueue.submit`"}]}, {"name": "02_到期时间与稳定排序.md", "title": "到期时间与稳定排序", "markdown": "# 第 2 章　到期时间与稳定排序\n\n上一章 · [把一次调用装进任务](01_把一次调用装进任务.md)\n\n用户说“两秒以后”，优先队列却要比较不同时间提交的任务。若只存延迟秒数，上午提交的两秒任务和下午提交的一秒任务会被错误地放进同一套相对尺度。程序把延迟换成单调时钟上的到期时间。\n\n## 读一个队列条目\n\n```python\nentry = (time.monotonic() + delay, seq, task)\n```\n\n元组从左向右比较。设两个任务截止时刻都是 103，序号分别是 7、8；排在前面的就是 7。到期时刻相等也无需比较两个任务对象。锁只包住领取序号的几行，运行用户函数时不会一直持有它。[`task_queue.py · TaskQueue.submit`](source:task_queue.py#L40-L44)。\n\n## 排序能保证到哪一步\n\n优先级作用于仍在队列中的条目。一个工作线程已经领走尚未到期的任务时，它会在自己的等待中持有这个任务，后来到达的更早任务不能让它自动重新领件。区分“出队顺序”和“真正执行时刻”，下一章的工作循环就容易理解了。[`task_queue.py · TaskQueue._run`](source:task_queue.py#L46-L56)。\n\n下一章 · [工作线程的一次尝试](03_工作线程的一次尝试.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 40, "end": 44, "label": "`task_queue.py · TaskQueue.submit`"}, {"file": "task_queue.py", "start": 46, "end": 56, "label": "`task_queue.py · TaskQueue._run`"}]}, {"name": "03_工作线程的一次尝试.md", "title": "工作线程的一次尝试", "markdown": "# 第 3 章　工作线程的一次尝试\n\n上一章 · [到期时间与稳定排序](02_到期时间与稳定排序.md)\n\n提交方刚返回，谁在继续运行？初始化队列时就已经启动多个后台线程，每个线程进入同一消费循环。它们从同一个优先队列领取不同条目，执行者和提交者不必互相调用。\n\n## 跟踪一次领取\n\n```mermaid\nsequenceDiagram\n participant Q as 队列\n participant W as 工作线程\n participant F as 任务函数\n W->>Q: 领取条目\n Q-->>W: 到期时间与任务\n W->>W: 等待到期或停止信号\n W->>F: 使用保存的参数执行\n W->>Q: 结清本次尝试\n```\n\n如果队列空，get 最多阻塞 0.2 秒，让线程有机会重新检查停止信号。如果已经取到任务但还没到时间，线程等待剩余的时间。停止事件也能提前唤醒这次等待，而源码在等待之后会继续执行函数。[`task_queue.py · TaskQueue._run`](source:task_queue.py#L46-L56)。\n\n## 为什么 join 和 shutdown 分开\n\njoin 盯的是队列的未完成条目计数；shutdown 设置事件，并给各线程有限时间退出。调用者若想等待所有已提交工作处理完，可以先 join 再 shutdown。若一次调用失败，这个条目的完成计数和它是否再试是两个独立决定。[`task_queue.py · TaskQueue.join`](source:task_queue.py#L67-L74)。\n\n下一章 · [重试为何再次入队](04_重试为何再次入队.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 46, "end": 56, "label": "`task_queue.py · TaskQueue._run`"}, {"file": "task_queue.py", "start": 67, "end": 74, "label": "`task_queue.py · TaskQueue.join`"}]}, {"name": "04_重试为何再次入队.md", "title": "重试为何再次入队", "markdown": "# 第 4 章　重试为何再次入队\n\n上一章 · [工作线程的一次尝试](03_工作线程的一次尝试.md)\n\n假设 send 的第一次执行抛出异常，重试预算起初为 2。简单地在原地马上再调用一次，会继续占用这个线程，也绕过优先队列的调度。这里的处理方式是构造下一次尝试，再走一遍提交路径。\n\n## 手算两次延迟\n\n| 尝试结果 | 扣减后预算 | 下次延迟 |\n|---|---:|---:|\n| 第一次失败 | 1 | 4 秒 |\n| 第二次失败 | 0 | 8 秒 |\n| 第三次失败 | 无 | 不再提交 |\n\n先减预算再计算退避是这个数列的关键。新条目保留函数与调用参数，但拿到新的到期时间和序号。延迟公式还带有 30 秒上限。[`task_queue.py · TaskQueue._run`](source:task_queue.py#L57-L63)。\n\n## 哪一次算完成\n\n第一次失败后，新条目已经增加了队列未完成数，finally 才结清旧条目。因此 join 仍会等待后续尝试。若 send 在报错前已经发出消息，重试也可能造成重复发送；队列追踪的是执行尝试，无法根据函数抛错推断外部效果。[`task_queue.py · TaskQueue._run`](source:task_queue.py#L62-L69)。\n\n下一章 · [浏览器请求共享的时间预算](05_浏览器请求共享的时间预算.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 57, "end": 63, "label": "`task_queue.py · TaskQueue._run`"}, {"file": "task_queue.py", "start": 62, "end": 69, "label": "`task_queue.py · TaskQueue._run`"}]}, {"name": "05_浏览器请求共享的时间预算.md", "title": "浏览器请求共享的时间预算", "markdown": "# 第 5 章　浏览器请求共享的时间预算\n\n上一章 · [重试为何再次入队](04_重试为何再次入队.md)\n\n浏览器工具和线程队列是两个独立模块。把同样的“失败后再试”问题放到 HTTP 请求里，最值得追踪的对象就从队列条目变成了 AbortController：每一次网络尝试是否有自己的超时时钟？\n\n## 时钟创建在循环的哪一边\n\n```javascript\nconst controller = new AbortController();\nconst timer = setTimeout(() => controller.abort(), this.timeout);\n```\n\n这两行发生在重试循环之前。一个 request 的所有 fetch 共用同一个 signal，退避等待也消耗同一份墙钟时间。若第一次失败时已经过了大半个期限，第二次尝试不会额外拿到一份完整超时。[`frontend.js · ApiClient.request`](source:frontend.js#L18-L34)。\n\n## 区分返回和清理路径\n\n请求得到非成功 HTTP 状态会抛错。中止异常使循环直接结束，其他错误先等待再重试。成功路径直接返回解析后的 JSON，位于循环下方的 clearTimeout 只在走到那里时才执行。这可以通过沿成功和失败路径各走一次检查出来。[`frontend.js · ApiClient.request`](source:frontend.js#L29-L39)。\n\n下一章 · [连续事件与串行轮询](06_连续事件与串行轮询.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "frontend.js", "start": 18, "end": 34, "label": "`frontend.js · ApiClient.request`"}, {"file": "frontend.js", "start": 29, "end": 39, "label": "`frontend.js · ApiClient.request`"}]}, {"name": "06_连续事件与串行轮询.md", "title": "连续事件与串行轮询", "markdown": "# 第 6 章　连续事件与串行轮询\n\n上一章 · [浏览器请求共享的时间预算](05_浏览器请求共享的时间预算.md)\n\n想象用户每敲一个键都会触发一次搜索，而结果视图还要定时刷新。前者想把一串输入合并成最后一次，后者则希望一轮请求完成后再安排下一轮。两者都用计时器，却有不同的“下一次开始”条件。\n\n## 防抖保存最后一次调用\n\n若等待窗口为 300 毫秒，在 0、100、180 毫秒各调用一次包装函数，前两次预约会被后面的调用取消。没有更多输入时，最后一次约在 480 毫秒之后触发，并使用最后一次的参数和接收者。[`frontend.js · debounce`](source:frontend.js#L3-L9)。\n\n## 轮询把间隔放在完成之后\n\npoll 立即启动 tick，在循环里先 await fn()，再等 interval。设请求耗时 700 毫秒，间隔为 1000 毫秒，理想情况下相邻两轮开始相差约 1700 毫秒。返回的停止函数会阻止未来迭代，已经进行中的请求仍会完成。[`frontend.js · poll`](source:frontend.js#L50-L64)。\n\n回顾这两个文件，可以用一个问题区分所有机制：是谁持有“下一次执行”的状态？任务队列持有排队条目，工作线程持有已经领走的任务，防抖闭包持有最后一个计时器，轮询循环持有正在等待的 Promise。\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "frontend.js", "start": 3, "end": 9, "label": "`frontend.js · debounce`"}, {"file": "frontend.js", "start": 50, "end": 64, "label": "`frontend.js · poll`"}]}]}, "en": {"index": "# Tutorial: demo-project\n\nFollow a delayed send from a captured call to a scheduled entry, a worker and a potential retry. Then compare three independent timing policies in the browser: HTTP retries, debouncing and polling.\n\n```mermaid\nflowchart TD\n    A0[\"Capturing a call as a job\"]\n    A1[\"Deadlines and stable queue ordering\"]\n    A2[\"One attempt in a worker thread\"]\n    A3[\"Why a retry is a fresh queue entry\"]\n    A4[\"A shared deadline for browser retries\"]\n    A5[\"Bursts of events and serial polling\"]\n    A0 -- \"call and arguments\" --> A1\n    A1 -- \"claim earliest entry\" --> A2\n    A2 -- \"invocation raises\" --> A3\n    A3 -- \"resubmit with delay\" --> A1\n```\n\n## Chapters\n\n1. [Capturing a call as a job](01_把一次调用装进任务.md)\n2. [Deadlines and stable queue ordering](02_到期时间与稳定排序.md)\n3. [One attempt in a worker thread](03_工作线程的一次尝试.md)\n4. [Why a retry is a fresh queue entry](04_重试为何再次入队.md)\n5. [A shared deadline for browser retries](05_浏览器请求共享的时间预算.md)\n6. [Bursts of events and serial polling](06_连续事件与串行轮询.md)\n\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "chapters": [{"name": "01_把一次调用装进任务.md", "title": "Capturing a call as a job", "markdown": "# Chapter 1: Capturing a call as a job\n\nSuppose the caller wants to run `send(\"ready\")` in two seconds. Calling send now would send immediately, while keeping only its name would lose the argument. A task captures both the callable and the arguments for this particular invocation, decoupling producer time from consumer time.\n\n## What crosses the thread boundary?\n\n```python\njob = Task(fn=send, args=(\"ready\",), retries_left=2)\njob.fn(*job.args, **job.kwargs)\n```\n\nThe first line describes work; the second performs it. The record also holds keyword arguments and a retry budget. Each task receives its own default dictionary so changes to one job do not leak into another’s defaults. [`task_queue.py · L10–16`](source:task_queue.py#L10-L16).\n\n## Who chooses when it runs?\n\nThe caller passes the function to submit, which records and enqueues it. Its return value does not contain send’s result. A consumer will reconstruct the call later. With several jobs pending, which one should receive a worker first? [`task_queue.py · TaskQueue.submit`](source:task_queue.py#L38-L44).\n\nContinue · [Deadlines and stable queue ordering](02_到期时间与稳定排序.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 10, "end": 16, "label": "`task_queue.py · L10–16`"}, {"file": "task_queue.py", "start": 38, "end": 44, "label": "`task_queue.py · TaskQueue.submit`"}]}, {"name": "02_到期时间与稳定排序.md", "title": "Deadlines and stable queue ordering", "markdown": "# Chapter 2: Deadlines and stable queue ordering\n\nPreviously · [Capturing a call as a job](01_把一次调用装进任务.md)\n\nThe caller says “in two seconds”, but the queue must compare jobs submitted at different times. Comparing raw delays would put a morning submission and an afternoon submission on incompatible scales. The queue converts each delay to a deadline on a monotonic clock.\n\n## Read one queue entry\n\n```python\nentry = (time.monotonic() + delay, seq, task)\n```\n\nTuple comparison proceeds left to right. If two deadlines are both 103 and their sequence numbers are 7 and 8, entry 7 comes first. Ties never require comparing task objects. The lock protects only sequence allocation; it is not held while a user function runs. [`task_queue.py · TaskQueue.submit`](source:task_queue.py#L40-L44).\n\n## What ordering actually guarantees\n\nPriority applies to entries still in the queue. Once a worker claims a future job it holds that entry while waiting. A new job with an earlier deadline cannot automatically make that worker exchange its claim. Separate dequeue order from actual execution time when following the worker loop. [`task_queue.py · TaskQueue._run`](source:task_queue.py#L46-L56).\n\nContinue · [One attempt in a worker thread](03_工作线程的一次尝试.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 40, "end": 44, "label": "`task_queue.py · TaskQueue.submit`"}, {"file": "task_queue.py", "start": 46, "end": 56, "label": "`task_queue.py · TaskQueue._run`"}]}, {"name": "03_工作线程的一次尝试.md", "title": "One attempt in a worker thread", "markdown": "# Chapter 3: One attempt in a worker thread\n\nPreviously · [Deadlines and stable queue ordering](02_到期时间与稳定排序.md)\n\nOnce submit returns, what keeps running? Queue construction has already launched background threads, each entering the same consumer loop. They claim separate entries from one shared priority queue; the producer does not invoke a particular consumer.\n\n## Trace a claim\n\n```mermaid\nsequenceDiagram\n participant Q as Queue\n participant W as Worker\n participant F as Callable\n W->>Q: get\n Q-->>W: due time and task\n W->>W: wait until due or stop signal\n W->>F: invoke with saved arguments\n W->>Q: task_done\n```\n\nAn empty queue blocks get for at most 0.2 seconds, giving the worker a chance to recheck its stop signal. Once a future job is claimed, the worker waits for the remaining interval. A stop event can wake this wait early; the code then proceeds to invoke the callable. [`task_queue.py · TaskQueue._run`](source:task_queue.py#L46-L56).\n\n## Why joining and stopping differ\n\nJoin waits for the queue’s unfinished-entry count, whereas shutdown signals workers and waits a bounded time for each one. To drain submitted work a caller can join before shutting down. Failure raises two separate questions: has this entry been accounted for, and should a fresh attempt be scheduled? [`task_queue.py · TaskQueue.join`](source:task_queue.py#L67-L74).\n\nContinue · [Why a retry is a fresh queue entry](04_重试为何再次入队.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 46, "end": 56, "label": "`task_queue.py · TaskQueue._run`"}, {"file": "task_queue.py", "start": 67, "end": 74, "label": "`task_queue.py · TaskQueue.join`"}]}, {"name": "04_重试为何再次入队.md", "title": "Why a retry is a fresh queue entry", "markdown": "# Chapter 4: Why a retry is a fresh queue entry\n\nPreviously · [One attempt in a worker thread](03_工作线程的一次尝试.md)\n\nSuppose send raises on its first invocation with a retry budget of two. Invoking it again immediately in place would occupy this worker and bypass queue scheduling. Instead the handler creates a new attempt through the submission path.\n\n## Work out the two delays\n\n| Outcome | Remaining after decrement | Delay |\n|---|---:|---:|\n| First failure | 1 | 4 seconds |\n| Second failure | 0 | 8 seconds |\n| Third failure | none | No new submission |\n\nThe budget is decremented before backoff is calculated. The new entry retains the callable and its arguments but receives a new deadline and sequence number. The delay formula also caps at thirty seconds. [`task_queue.py · TaskQueue._run`](source:task_queue.py#L57-L63).\n\n## Which attempt is done?\n\nAfter the first failure, resubmission increases the unfinished count before finally accounts for the old entry. Join therefore still waits for later attempts. If send emitted a message before raising, a retry may duplicate that effect: the queue tracks attempts and cannot infer external side effects from an exception. [`task_queue.py · TaskQueue._run`](source:task_queue.py#L62-L69).\n\nContinue · [A shared deadline for browser retries](05_浏览器请求共享的时间预算.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 57, "end": 63, "label": "`task_queue.py · TaskQueue._run`"}, {"file": "task_queue.py", "start": 62, "end": 69, "label": "`task_queue.py · TaskQueue._run`"}]}, {"name": "05_浏览器请求共享的时间预算.md", "title": "A shared deadline for browser retries", "markdown": "# Chapter 5: A shared deadline for browser retries\n\nPreviously · [Why a retry is a fresh queue entry](04_重试为何再次入队.md)\n\nThe browser helpers and worker queue are independent modules. Ask the same retry question about HTTP and the key object changes from a queue entry to an AbortController: does each network attempt receive a fresh timeout?\n\n## Locate the timer relative to the loop\n\n```javascript\nconst controller = new AbortController();\nconst timer = setTimeout(() => controller.abort(), this.timeout);\n```\n\nBoth lines execute before the retry loop. Every fetch in a request shares the signal, and backoff consumes the same wall-clock budget. If most of the deadline elapses on the first failure, the second attempt does not receive another full timeout. [`frontend.js · ApiClient.request`](source:frontend.js#L18-L34).\n\n## Separate success and cleanup paths\n\nAn unsuccessful HTTP status raises. An abort exits the loop; other errors enter backoff. Success returns the parsed JSON directly, so the clearTimeout below the loop is reached only on the paths that fall through. Trace one success and one failure to see the difference. [`frontend.js · ApiClient.request`](source:frontend.js#L29-L39).\n\nContinue · [Bursts of events and serial polling](06_连续事件与串行轮询.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "frontend.js", "start": 18, "end": 34, "label": "`frontend.js · ApiClient.request`"}, {"file": "frontend.js", "start": 29, "end": 39, "label": "`frontend.js · ApiClient.request`"}]}, {"name": "06_连续事件与串行轮询.md", "title": "Bursts of events and serial polling", "markdown": "# Chapter 6: Bursts of events and serial polling\n\nPreviously · [A shared deadline for browser retries](05_浏览器请求共享的时间预算.md)\n\nImagine typing into a search box while a separate view refreshes periodically. The search should coalesce a burst into its last event. The refresh loop should start its next interval after the current request settles. Both use timers but define the next start differently.\n\n## Debouncing keeps the last call\n\nWith a 300-millisecond debounce window, calls at 0, 100 and 180 milliseconds cancel the first two reservations. If no more arrive, the final call becomes eligible around 480 milliseconds and uses its own arguments and receiver. [`frontend.js · debounce`](source:frontend.js#L3-L9).\n\n## Polling measures from completion\n\nPoll starts tick immediately. Each iteration awaits fn before waiting its interval. If the operation takes 700 milliseconds and the interval is 1000, adjacent start times are about 1700 milliseconds apart under ideal scheduling. The returned stop function prevents future iterations while allowing an in-flight operation to finish. [`frontend.js · poll`](source:frontend.js#L50-L64).\n\nAcross these two files one question separates the mechanisms: who owns the state for the next execution? The queue holds pending entries, a worker holds a claimed job, the debounce closure holds the last timer, and the polling loop awaits the current promise.\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "frontend.js", "start": 3, "end": 9, "label": "`frontend.js · debounce`"}, {"file": "frontend.js", "start": 50, "end": 64, "label": "`frontend.js · poll`"}]}]}}, "tree": ["frontend.js", "task_queue.py"], "structure": {"repo_zh": "一次提交可以触发多次执行。沿一件任务从入队到重试的路径，观察线程之间传递了哪些信息。最后比较独立的浏览器工具如何为请求设置时间预算。", "repo_en": "One submission can trigger several attempts. Follow a job from enqueue to retry, then compare the independent browser client’s timeout policy.", "dirs": {}, "files": {"task_queue.py": {"zh": "线程池任务队列：优先级队列调度，失败指数退避重试", "en": "Thread-pool task queue: priority scheduling with backoff retries"}, "frontend.js": {"zh": "浏览器工具：debounce 防抖、带超时重试的 API 客户端、轮询", "en": "Browser helpers: debounce, timeout/retry API client, polling"}}}};</script>
+<script>window.MCR_DATA = {"repo": "demo-project", "generated": "2026-12-04 10:33", "files": [{"path": "frontend.js", "language": "javascript", "note_zh": "三个可独立使用的浏览器工具控制操作发生的时机。`debounce` 合并密集事件，`ApiClient` 管理一次请求的重试预算，`poll` 等一次操作结束再开始计时。", "note_en": "Three independent browser helpers control when work happens. debounce coalesces bursts, ApiClient budgets a request’s retries, and poll starts its interval after an operation settles.", "code": "// Small browser helpers: debounce, API client, and a polling subscriber.\n\nexport function debounce(fn, wait = 300) {\n  let timer = null;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn.apply(this, args), wait);\n  };\n}\n\nexport class ApiClient {\n  constructor(baseUrl, { timeout = 8000, retries = 2 } = {}) {\n    this.baseUrl = baseUrl.replace(/\\/$/, \"\");\n    this.timeout = timeout;\n    this.retries = retries;\n  }\n\n  async request(path, options = {}) {\n    const controller = new AbortController();\n    const timer = setTimeout(() => controller.abort(), this.timeout);\n    let lastError;\n    for (let attempt = 0; attempt <= this.retries; attempt++) {\n      try {\n        const resp = await fetch(this.baseUrl + path, {\n          ...options,\n          signal: controller.signal,\n          headers: { \"Content-Type\": \"application/json\", ...options.headers },\n        });\n        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);\n        return await resp.json();\n      } catch (err) {\n        lastError = err;\n        if (err.name === \"AbortError\") break;\n        await new Promise((r) => setTimeout(r, 2 ** attempt * 200));\n      }\n    }\n    clearTimeout(timer);\n    throw lastError;\n  }\n\n  get(path) {\n    return this.request(path);\n  }\n\n  post(path, body) {\n    return this.request(path, { method: \"POST\", body: JSON.stringify(body) });\n  }\n}\n\nexport function poll(fn, interval, shouldStop) {\n  let stopped = false;\n  async function tick() {\n    while (!stopped && !shouldStop()) {\n      try {\n        await fn();\n      } catch (err) {\n        console.warn(\"poll iteration failed\", err);\n      }\n      await new Promise((r) => setTimeout(r, interval));\n    }\n  }\n  tick();\n  return () => { stopped = true; };\n}\n", "symbols": [{"name": "debounce", "start": 3, "end": 9, "zh": "只保留最后一次事件", "en": "Coalesces events into one trailing call", "kind": "function"}, {"name": "ApiClient", "start": 11, "end": 48, "zh": "管理 HTTP 请求策略", "en": "Holds the HTTP policy", "kind": "class"}, {"name": "ApiClient.constructor", "start": 12, "end": 16, "zh": "保存端点与默认预算", "en": "Stores the endpoint and budgets", "kind": "method"}, {"name": "ApiClient.request", "start": 18, "end": 39, "zh": "执行请求并控制重试与超时", "en": "Executes attempts under one deadline", "kind": "method"}, {"name": "ApiClient.get", "start": 41, "end": 43, "zh": "读取资源", "en": "Reads a resource", "kind": "method"}, {"name": "ApiClient.post", "start": 45, "end": 47, "zh": "发送 JSON", "en": "Sends JSON", "kind": "method"}, {"name": "poll", "start": 50, "end": 64, "zh": "串行轮询，返回停止函数", "en": "Polls serially and returns a stop function", "kind": "function"}], "blocks": [{"start": 1, "end": 10, "summary_zh": "只执行一串事件中的最后一次调用", "summary_en": "Keep the last call in a burst", "lines": [{"n": 3, "end": 5, "zh": "每次 debounce 都创建一份独立 timer；只有同一个返回函数的连续调用才会互相取消，因此不同输入框可独立防抖。\n\n把同一个返回函数绑定到输入框，按键 A 和 B 会访问同一个闭包变量。如果每次按键都重新调用 `debounce(fn)`，每次都会得到新的 `timer`，先前的预约仍然会触发。", "en": "Each debounce call creates its own timer. Only calls through the same returned wrapper cancel each other, allowing independent inputs to debounce separately.\n\nBinding one returned function to a text field makes keystrokes A and B share the closure variable. Recreating `debounce(fn)` for every keystroke gives each one a separate timer, leaving earlier invocations scheduled."}, {"n": 6, "end": 6, "zh": "新事件先撤掉之前预约的调用。假设 A、B 两次输入相隔 100 毫秒且 wait=300，B 到来时 A 的回调尚未执行，会被取消。\n\n被撤销的是尚未触发的计时器。一旦 `fn` 已经开始执行，后来的 `clearTimeout` 无法回滚它产生的效果。", "en": "Cancel the previously scheduled call. If input B follows A after 100 ms with wait=300, A is still pending and is canceled.\n\nThe cancellation applies to a timer whose callback has not fired. Once `fn` has started, a later `clearTimeout` cannot undo its effects."}, {"n": 7, "end": 7, "zh": "重新从最后一次事件开始计时，到期才使用这次调用的 this 和实参执行 fn。上例最终只执行 B，时间约在 B 后 300 毫秒。\n\n返回的是普通函数，因此它取得调用者传来的 `this`。定时器回调是箭头函数，捕获这一次的 `this` 和 `args`，等到触发时仍以原接收者调用 `fn`。", "en": "Restart the wait from the latest event and preserve that call's receiver and arguments. In the example only B executes, about 300 ms after B arrived.\n\nThe returned ordinary function receives the caller's receiver. The timer's arrow callback captures that invocation's `this` and `args`, so it can invoke `fn` later with the same receiver and arguments."}]}, {"start": 11, "end": 17, "summary_zh": "同一客户端共享基础地址和策略", "summary_en": "Share endpoint and policy across calls", "lines": [{"n": 11, "end": 13, "zh": "构造器把一项基础 URL 交给后面的每次请求。去掉末尾斜杠后，路径以 / 开头时拼接结果只有一个分隔符。\n\n例如基础地址 `https://example.test/api/` 配路径 `/items`，结果为 `https://example.test/api/items`。这里仅移除末尾的一个斜杠，后续拼接仍依赖调用者传入合适的路径。", "en": "Store a base URL for subsequent calls and strip a trailing slash so an input path starting with / produces one separator.\n\nFor a base of `https://example.test/api/` and path `/items`, the URL is `https://example.test/api/items`. Only one trailing slash is removed. Joining the strings still relies on the caller supplying the appropriate path."}, {"n": 14, "end": 16, "zh": "timeout 是一次 request 的总时间预算，retries 是初次失败后允许再试的次数，二者会在不同的控制层生效。\n\n默认期限是 8000 毫秒，默认重试预算是 2。它们只是保存在客户端的设置。每次调用 `request` 才单独启动自己的计时器，因此两个并发请求各自计算截止时间。", "en": "timeout is a budget for one request call; retries counts attempts after the initial one. They operate at different levels.\n\nThe defaults are 8,000 milliseconds and two retries. They are settings stored on the client. Each invocation of `request` creates its own timer, giving concurrent requests independent deadlines."}]}, {"start": 18, "end": 40, "summary_zh": "一次逻辑请求可包含多次网络尝试", "summary_en": "One logical request may span several attempts", "lines": [{"n": 18, "end": 20, "zh": "首次 fetch 前就启动同一个中止时钟。即使第二次尝试较晚开始，它也只能用总预算里剩余的时间。\n\n假设期限 8 秒，第一次请求用去 6 秒后失败，再退避 200 毫秒，第二次开始时只剩约 1.8 秒。退避等待本身不会被这个信号打断，期限届满会让使用该信号的 fetch 中止。", "en": "Start one abort timer before the first fetch. A later attempt gets only what remains of that common deadline.\n\nWith an eight-second deadline, a first failure after six seconds followed by a 200 ms backoff leaves roughly 1.8 seconds for the next attempt. The signal aborts fetch operations using it. The backoff sleep itself can continue after the deadline."}, {"n": 21, "end": 23, "zh": "保存最近一次异常供终止时抛出；从 attempt=0 到 retries 均进入循环，默认两次重试对应最多三次请求。\n\n`attempt=0` 对应初次发送。初次请求就成功时会提早返回。若三次都失败，`lastError` 最终保留第三次的异常，调用者收到的是最后一次失败的上下文。", "en": "Keep the latest exception for the final throw. Loop inclusively from attempt zero to retries, so two retries allow three requests.\n\n`attempt=0` is the original request, which can return early on success. If all three fail, `lastError` retains the third exception, preserving the context of the last failure for the caller."}, {"n": 24, "end": 28, "zh": "把调用方的请求选项传给 fetch，但中止信号由整个 request 统一控制。请求头先设 JSON 默认值，调用方同名键最后覆盖。\n\n例如 `post` 传入的 `method` 和序列化的 `body` 会保留。展开 `options` 之后写入的 `signal` 会取代调用者传来的信号，所以每轮尝试都遵循 request 创建的同一期限。", "en": "Forward caller options but attach the shared abort signal. Start headers with a JSON default and apply caller overrides last.\n\nFor example, the method and serialized body supplied by `post` survive the spread. The later assignment to `signal` overrides any signal in the options, binding every attempt to this request's deadline."}, {"n": 29, "end": 29, "zh": "fetch 遇到 HTTP 404、500 也可能正常返回 Response。这里显式把非成功状态转为异常，才会进入下方的重试路径。\n\n404 和 503 都进入同一个 `catch`。这段实现只把状态码写入错误消息，并没有依据状态码决定哪一种值得再次发送。", "en": "fetch can resolve with a Response for HTTP 404 or 500. Convert non-success status into an exception so the retry path sees it.\n\nBoth 404 and 503 enter the same catch block. This implementation puts the status code in the error message, while the retry decision itself does not classify HTTP status codes."}, {"n": 30, "end": 30, "zh": "await 把 JSON 解析放在 try 内，解析失败也能被捕获。解析成功便直接返回，这条成功路径会绕过循环后的 clearTimeout。\n\n例如服务返回 200 并附上无法解析的正文，`resp.json()` 会抛错，进入和网络失败相同的路径。收到 200 只是得到响应，只有正文解析成功才会把数据交给调用者。", "en": "Await JSON parsing inside the try so parse failures can be caught. Successful parsing returns immediately, bypassing the cleanup after the loop.\n\nA 200 response with malformed JSON makes `resp.json()` reject into the same catch block as a network failure. Receiving the response and successfully delivering decoded data to the caller are separate events."}, {"n": 31, "end": 33, "zh": "记住真正的失败原因。若错误是 AbortError，所有后续请求都复用这个已中止的信号，因此直接退出。\n\n常规网络错误会继续到退避等待。中止错误直接 `break`，然后在循环外重新抛出记录的异常，调用者不会把超时当成一份正常的 JSON 响应。", "en": "Keep the actual failure. Break on AbortError because all later attempts would share the same already-aborted signal.\n\nAn ordinary network error falls through to backoff. An abort breaks the loop and rethrows the recorded exception outside it, so the caller observes a rejection on timeout."}, {"n": 34, "end": 34, "zh": "其他错误先退避 200、400、800 毫秒……。等待也耗用同一个超时预算，而且最后一次尝试失败同样会执行这里。\n\n若默认三次尝试都因普通错误失败，睡眠依次为 200、400、800 毫秒，合计 1400 毫秒。最后的 800 毫秒之后直接抛错，调用者仍然会感受到这段额外延迟。", "en": "Other failures wait 200, 400, 800 ms and so on. Waiting also consumes the shared deadline, and the final failed attempt still takes this path.\n\nIf all three default attempts encounter ordinary errors, the sleeps are 200, 400 and 800 ms, totaling 1,400 ms. The final 800 ms precedes the rejection even though another request will not follow."}, {"n": 37, "end": 39, "zh": "循环结束时释放定时器，并抛出最后留存的错误，调用方由此可区分请求成功和重试耗尽。\n\n这个清理点由中止或耗尽尝试的控制流到达。成功分支在上方已返回，原计时器仍可在稍后触发并中止自己的控制器。", "en": "Clear the timer when the loop ends and rethrow the saved error so callers can distinguish success from exhausted attempts.\n\nAn abort or exhausted attempts reach this cleanup. A successful response has already returned above, so its original timer can still fire later and abort its own controller."}]}, {"start": 41, "end": 49, "summary_zh": "把常用 HTTP 方法交给同一请求策略", "summary_en": "Route common HTTP methods through one policy", "lines": [{"n": 41, "end": 43, "zh": "get 把路径交给 request，不额外设置 method，实际使用 fetch 默认的 GET，因此共享相同的超时和错误处理。\n\n`get('/items')` 的结果就是 `request('/items')` 返回的 Promise。调用方用同一套方式等待 JSON 或处理拒绝，无需为快捷方法另写错误处理。", "en": "Delegate get to request without specifying a method, using fetch's default GET and the same timeout and error handling.\n\nThe result of getting the items path is the promise returned by the underlying request. The same await and rejection handling apply to the shortcut."}, {"n": 45, "end": 48, "zh": "post 将对象序列化为 JSON 字符串再交给统一入口。重试时是重新发出写请求，调用端需知道这个写操作是否可重复执行。\n\n例如服务端已经创建记录，但读取响应正文时失败，后续重试仍会发送相同的 POST。这个函数只负责序列化和发送，业务层的去重需要服务端契约支持。", "en": "Serialize the object as JSON and delegate a POST. A retry sends the write again, making the operation's repeatability relevant.\n\nA server may create a record before the response body fails to decode. A retry then sends the same POST again. This method serializes and transmits the request, while deduplication depends on the server's contract."}]}, {"start": 50, "end": 64, "summary_zh": "一次轮询完成后才安排下一次", "summary_en": "Space polling attempts after completion", "lines": [{"n": 50, "end": 53, "zh": "停止条件有两处来源：调用者可触发本地开关，也可让外部 shouldStop 返回真。循环在每次开始前检查两者。\n\n每次 `poll` 调用都有自己的 `stopped` 标志。同一个页面上两个订阅可以分别取消。闭包里的 `shouldStop()` 在每轮开始时读取外部最新状态。", "en": "Stop via the returned local switch or the caller's external predicate. Check both before beginning each iteration.\n\nEach call to `poll` owns its own stop flag, so two subscriptions on the same page can be cancelled independently. The predicate checks the latest external state at the start of each iteration."}, {"n": 54, "end": 55, "zh": "await 当前轮完成才继续，所以即使 fn 耗时超过 interval，同一订阅也不会同时跑两个请求。\n\n若回调花费 700 毫秒，interval 是 300 毫秒，相邻两轮的开始时间至少相隔约 1000 毫秒。函数越慢，轮询频率越低，同时最多有一轮回调在运行。", "en": "Await the current operation. Even if fn takes longer than interval, one subscription never runs two operations concurrently.\n\nA 700 ms callback with a 300 ms interval puts successive starts roughly 1,000 ms or more apart. Slower callbacks reduce polling frequency while allowing only one callback at a time for this subscription."}, {"n": 56, "end": 59, "zh": "某次错误只记录下来，随后仍等完整 interval。两轮的开始时间差包含本轮工作时间和等待时间。\n\n`catch` 记录本轮异常后会落到同一个定时等待，因此连续失败也不会马上形成紧密重试循环。下一轮在等待结束后重新检查两个停止条件。", "en": "Log a failure and still wait the interval. Time between starts includes both the work of the current iteration and the subsequent wait.\n\nAfter the catch logs an error, control reaches the same timer delay. Repeated failures still pause between calls. The next iteration checks both stop conditions again after the wait."}, {"n": 62, "end": 64, "zh": "先启动第一轮，再返回停止函数。停止开关不会主动取消正在进行的 fn；下一次检查循环条件时才结束。\n\n调用停止函数只会修改闭包变量。如果 `tick` 正在等待计时器，它要等计时器完成；如果正在等 `fn`，要等它返回，再经过本轮末尾的等待才能退出循环。", "en": "Start the first iteration immediately and return a stop function. Stopping does not cancel a running fn; the next loop check observes it.\n\nCalling the stop function only changes the closure variable. A sleeping tick still waits for its timer. A tick waiting for the callback first waits for that callback and then for the end-of-iteration delay before exiting."}]}], "outline": [{"kind": "function", "name": "debounce", "children": [], "start": 3, "end": 9, "zh": "只保留最后一次事件", "en": "Coalesces events into one trailing call"}, {"kind": "class", "name": "ApiClient", "children": [{"kind": "method", "name": "constructor", "children": [], "start": 12, "end": 16, "zh": "保存端点与默认预算", "en": "Stores the endpoint and budgets"}, {"kind": "method", "name": "request", "children": [], "start": 18, "end": 39, "zh": "执行请求并控制重试与超时", "en": "Executes attempts under one deadline"}, {"kind": "method", "name": "get", "children": [], "start": 41, "end": 43, "zh": "读取资源", "en": "Reads a resource"}, {"kind": "method", "name": "post", "children": [], "start": 45, "end": 47, "zh": "发送 JSON", "en": "Sends JSON"}], "start": 11, "end": 48, "zh": "管理 HTTP 请求策略", "en": "Holds the HTTP policy"}, {"kind": "function", "name": "poll", "children": [], "start": 50, "end": 64, "zh": "串行轮询，返回停止函数", "en": "Polls serially and returns a stop function"}]}, {"path": "task_queue.py", "language": "python", "note_zh": "调用方交给 `TaskQueue` 一个函数和参数。`Task` 把它们保存到稍后执行，工作线程管理到期时间、重试和完成计数。", "note_en": "A caller supplies a function and its arguments. Task captures the invocation for later, while TaskQueue manages due times, retries and completion.", "code": "\"\"\"A tiny in-process task queue with worker threads and retry support.\"\"\"\n\nimport queue\nimport threading\nimport time\nimport traceback\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass Task:\n    fn: object\n    args: tuple = ()\n    kwargs: dict = field(default_factory=dict)\n    retries_left: int = 2\n    delay: float = 0.0\n\n\nclass TaskQueue:\n    \"\"\"Run callables on a pool of daemon workers.\n\n    Failed tasks are retried with exponential backoff until\n    `retries_left` reaches zero. The queue is deliberately\n    dependency-free so it can be dropped into any project.\n    \"\"\"\n\n    def __init__(self, workers=4):\n        self._queue = queue.PriorityQueue()\n        self._workers = []\n        self._seq = 0\n        self._lock = threading.Lock()\n        self._stopped = threading.Event()\n        for i in range(workers):\n            t = threading.Thread(target=self._run, name=f\"worker-{i}\", daemon=True)\n            t.start()\n            self._workers.append(t)\n\n    def submit(self, fn, *args, retries=2, delay=0.0, **kwargs):\n        \"\"\"Schedule `fn(*args, **kwargs)`; returns immediately.\"\"\"\n        with self._lock:\n            self._seq += 1\n            seq = self._seq\n        task = Task(fn=fn, args=args, kwargs=kwargs, retries_left=retries, delay=delay)\n        self._queue.put((time.monotonic() + delay, seq, task))\n\n    def _run(self):\n        while not self._stopped.is_set():\n            try:\n                run_at, _, task = self._queue.get(timeout=0.2)\n            except queue.Empty:\n                continue\n            wait = run_at - time.monotonic()\n            if wait > 0:\n                self._stopped.wait(wait)\n            try:\n                task.fn(*task.args, **task.kwargs)\n            except Exception:\n                traceback.print_exc()\n                if task.retries_left > 0:\n                    task.retries_left -= 1\n                    backoff = min(2 ** (3 - task.retries_left), 30)\n                    self.submit(task.fn, *task.args, retries=task.retries_left,\n                                delay=backoff, **task.kwargs)\n            finally:\n                self._queue.task_done()\n\n    def join(self):\n        \"\"\"Block until every queued task has finished.\"\"\"\n        self._queue.join()\n\n    def shutdown(self):\n        self._stopped.set()\n        for t in self._workers:\n            t.join(timeout=1)\n", "symbols": [{"name": "Task", "start": 11, "end": 16, "zh": "保存一次可重试的调用", "en": "Carries a retryable invocation", "kind": "class"}, {"name": "TaskQueue", "start": 19, "end": 74, "zh": "协调调度、执行与退出", "en": "Coordinates scheduling, execution and shutdown", "kind": "class"}, {"name": "TaskQueue.__init__", "start": 27, "end": 36, "zh": "启动消费同一队列的线程", "en": "Starts workers sharing one queue", "kind": "method"}, {"name": "TaskQueue.submit", "start": 38, "end": 44, "zh": "给任务分配到期时间和平局序号", "en": "Assigns a deadline and a tie-breaker", "kind": "method"}, {"name": "TaskQueue._run", "start": 46, "end": 65, "zh": "执行并在失败后重新入队", "en": "Runs an attempt and requeues eligible failures", "kind": "method"}, {"name": "TaskQueue.join", "start": 67, "end": 69, "zh": "等待所有队列条目结清", "en": "Waits for all queue entries", "kind": "method"}, {"name": "TaskQueue.shutdown", "start": 71, "end": 74, "zh": "通知线程结束循环", "en": "Signals workers to leave the loop", "kind": "method"}], "blocks": [{"start": 1, "end": 18, "summary_zh": "一次调用如何跨线程保存", "summary_en": "Carry an invocation across threads", "lines": [{"n": 10, "end": 14, "zh": "Task 保存的是尚未运行的函数及其参数。每个实例单独建立 kwargs 字典，所以为下一次尝试准备参数时不会意外改到另一项任务。\n\n例如提交 `send(\"A\", urgent=True)` 时，任务保存 `send`、元组 `(\"A\",)` 和字典 `{\"urgent\": True}`。工作线程以后用 `*args`、`**kwargs` 还原调用。保存的是对象引用，等待期间对可变参数的修改会影响执行时看到的值。", "en": "Task captures a callable and arguments before execution. Each instance owns its kwargs dictionary so preparing a retry cannot accidentally change another task.\n\nSubmitting `send(\"A\", urgent=True)` stores `send`, the tuple `(\"A\",)`, and the dictionary `{\"urgent\": True}`. The worker later unpacks them with `*args` and `**kwargs`. These are object references, so a mutable argument can change while the job waits."}, {"n": 15, "end": 16, "zh": "默认可重试 2 次，另加首次尝试最多运行 3 次。delay 是本次入队等待的秒数，下一次重试会重新计算。\n\n`retries_left` 统计失败后还能新建多少个条目。传入 0 仍然会执行第一次调用。工作线程判断何时执行时读取队列条目的绝对截止时间，`Task.delay` 只是这次提交携带的相对时长。", "en": "Two retries allow up to three attempts including the initial run. delay belongs to this queue entry and is recalculated on resubmission.\n\n`retries_left` counts the replacement entries that may still be created after a failure. A budget of zero still allows the initial call. Workers read the absolute deadline from the queue tuple to decide when to run. The task's `delay` field contains the relative delay supplied for this submission."}]}, {"start": 19, "end": 37, "summary_zh": "在接收任务前启动工作线程", "summary_en": "Start the consumers before accepting jobs", "lines": [{"n": 19, "end": 25, "zh": "这组后台线程共享同一个进程。若函数做完一部分外部写入才抛异常，自动重试会再次调用它，调用方需要考虑重复执行的结果。\n\n例如函数向文件追加一行后抛错，下一次尝试将从函数入口再执行，已经写入的那一行会保留。任务和工作线程都在内存中，进程退出后队列里的条目也随之消失。", "en": "Workers share one process. If a task performs part of an external write before raising, retry invokes it again, so callers need to account for repeated effects.\n\nIf a callable appends a line and then raises, the retry enters the function again with the previous line still on disk. Tasks and workers live in the process. Exiting the process discards entries still in the queue."}, {"n": 27, "end": 29, "zh": "所有 worker 从同一个优先队列取件，按最早到期时间选条目。另存线程句柄，关闭时才能等候具体线程。\n\n优先队列比较条目的第一个元素。若两个截止时间分别为 12 和 15，下一次领取会先取 12。一个条目被某线程取走后就由该线程持有，稍后新入队的更早任务需要等待有线程再次取件。", "en": "All workers take items from one deadline-ordered queue. Keep their handles so shutdown can later wait on the actual threads.\n\nThe queue compares the first field of each entry. Deadlines of 12 and 15 make the entry at 12 the next to be taken. Once a worker takes an entry it owns it, so an earlier deadline submitted afterwards must wait for a worker to take another entry."}, {"n": 30, "end": 32, "zh": "递增序号为相同到期时间打破平局，锁保护领号这一步。停止事件是共享状态，线程不用各自维护退出通知。\n\n这里有两种并发协作。`_lock` 把计数器的读取和修改放在同一临界区。`_stopped` 保留停止状态，还能唤醒在事件上等待的线程。实际队列的并发读写由 `PriorityQueue` 自己管理。", "en": "A locked sequence counter breaks deadline ties. One shared event communicates shutdown to all workers.\n\nTwo separate mechanisms coordinate the workers. `_lock` keeps reading and updating the sequence counter in one critical section. `_stopped` both stores the stop request and wakes threads waiting on the event. `PriorityQueue` handles concurrent queue reads and writes itself."}, {"n": 33, "end": 36, "zh": "每个线程从同一个 _run 开始；daemon 线程不会阻止进程退出，所以需要排空任务时应该在关闭前调用 join。\n\n构造器在返回前就启动这些线程。即使还没有任何提交，线程也可进入 `_queue.get` 等待。`_workers` 保存的是已经启动的线程对象，`shutdown` 最后逐个等候它们。", "en": "Start each daemon at the same _run loop. Daemons do not keep the process alive, so callers needing all work completed use join before shutdown.\n\nThe constructor starts the threads before returning. Even before the first submission, a worker can already be waiting in `_queue.get`. `_workers` retains the live thread objects that `shutdown` later joins."}]}, {"start": 38, "end": 45, "summary_zh": "把相对延迟转成可排序的截止时间", "summary_en": "Convert a delay into a sortable deadline", "lines": [{"n": 38, "end": 39, "zh": "submit 接收函数而不立即调用它。调用者可继续工作，真正的执行发生在另一个线程达到到期时间之后。\n\n比如 `submit(send, \"A\", delay=2)` 返回后，调用者立即可以提交 B。执行结果没有交回 `submit` 的通道，`join()` 提供的是等待整队完成的能力。", "en": "submit accepts a function without calling it. The caller can continue while a worker eventually runs the scheduled call.\n\nAfter `submit(send, \"A\", delay=2)` returns, the producer can immediately submit B. The return from `submit` does not carry the callable's result. `join()` is the mechanism for waiting for all queue work."}, {"n": 40, "end": 42, "zh": "锁只覆盖取唯一序号。例如两个线程同时提交并得到相同截止时间，两个不同序号仍让条目可以稳定排序。\n\n假设截止时间相同，序号 7 排在 8 前面。锁释放后再构造任务和执行 `put`，这些动作不会占用领号的锁。若两个截止时间不同，排序仍先看时间。", "en": "Lock only the allocation of unique IDs. Two simultaneous submissions with identical deadlines still have distinct sortable tie-breakers.\n\nFor equal deadlines, sequence 7 sorts before 8. Task construction and `put` happen after the sequence lock is released. When deadlines differ, the deadline still determines the order."}, {"n": 43, "end": 43, "zh": "把函数和两类实参连同剩余预算封装成一个 Task，worker 领取后可以复原同一次调用。\n\n这里没有复制参数对象。`args` 和 `kwargs` 连同函数引用交给工作线程；再次入队时会重新封装成另一项任务，预算值则来自已经扣减的旧任务。", "en": "Package the callable, positional and keyword arguments and remaining budget as one Task for the worker to replay.\n\nArgument objects are not copied. The function and its arguments travel to the worker together. A retry wraps them in a fresh task and copies the reduced budget from the previous task."}, {"n": 44, "end": 44, "zh": "入队键按单调时钟的到期时间、序号排序。系统墙钟回拨不会改变等待长度，时间相等时也不用比较 Task 对象。\n\n例如当前单调时间是 100，延迟 3 秒，放入队列的首字段就是 103。工作线程之后用 103 减去领取时的单调时间，得到它实际还要等多久。", "en": "Order entries by monotonic deadline and sequence. Wall-clock jumps do not affect the wait, and ties never require comparing Task objects.\n\nWith a monotonic time of 100 and a three-second delay, the queue key starts with 103. The worker subtracts its own current monotonic time from 103 to calculate how much waiting remains."}]}, {"start": 46, "end": 66, "summary_zh": "执行一次尝试并结清队列计数", "summary_en": "Execute and account for one attempt", "lines": [{"n": 46, "end": 47, "zh": "工作循环先查停止事件，已请求退出时不再领取新条目。这个检查位于循环顶部，所以已领到的任务可能仍会完成。\n\n这条判断约束的是下一次取件。`shutdown` 发生时，正在调用用户函数的线程会先跑完这一轮，再在循环顶部读到停止状态。", "en": "Check for shutdown before claiming more work. The check sits at the top of the loop, so an already claimed task can still run.\n\nThe check governs the next dequeue. A worker already calling user code when `shutdown` is requested completes that iteration and observes the stop state at the top of the loop."}, {"n": 48, "end": 51, "zh": "空队列最多等 0.2 秒。超时异常表示暂时无任务，回到循环检查退出信号，而不是让后台线程死亡。\n\n`get` 成功时会把条目移出待领取队列，但未完成计数仍然保留，直到 `finally` 调用 `task_done()`。超时则没有领到条目，因此直接继续也无需结清计数。", "en": "An empty queue blocks for at most 0.2 seconds. A timeout loops back to check shutdown instead of terminating the worker.\n\nA successful `get` removes an entry from the pending queue but leaves its unfinished count outstanding until `task_done()` in `finally`. A timeout acquires no entry, so the worker can retry the loop without decrementing a counter."}, {"n": 52, "end": 54, "zh": "已领任务的截止时间减去当前时刻就是剩余等待。若任务已过期，直接执行；否则等待到期或被停止事件提前唤醒。\n\n若 `run_at=103`、现在为 101，线程在事件上最多等待 2 秒。此时任务已从队列取出，一个新到的紧急任务无法抢占它。若停止事件提前到达，这段代码会在下一行继续执行。", "en": "Subtract now from the claimed deadline. Overdue jobs run immediately; future jobs wait for their deadline or an earlier stop signal.\n\nWith `run_at=103` and the clock at 101, the worker waits on the event for up to two seconds. It has already removed the entry, so a newly submitted urgent job cannot preempt it. A stop event can wake this worker early and execution then continues below."}, {"n": 55, "end": 58, "zh": "唤醒后按保存的参数执行函数，这里没有再次检查停止标志。若函数抛异常，先打印原始堆栈，再决定是否重试。\n\n`task.fn(*task.args, **task.kwargs)` 在当前工作线程调用原函数。普通异常进入重试判断，正常返回则直接进入 `finally`。返回值没有写回队列，队列负责调度与完成计数。", "en": "Invoke the saved arguments after waking without checking stop again at this point. Log the original traceback on failure before considering a retry.\n\n`task.fn(*task.args, **task.kwargs)` invokes the original function on this worker. An ordinary exception enters the retry decision. A normal return goes straight to `finally`. The result is not stored in the queue, whose role is scheduling and completion accounting."}, {"n": 59, "end": 61, "zh": "仍有预算才重试。默认预算从 2 减到 1 后等待 4 秒，第二次失败减到 0 后等待 8 秒，下一次失败就不再提交。\n\n指数用扣减后的 `retries_left` 计算。传入 `retries=1` 时，第一次失败会从 1 减到 0，于是等待 8 秒。默认的 4 秒只是初始预算为 2 时的首个结果。", "en": "With a default budget of two, decrement to one and wait four seconds, then to zero and wait eight seconds. A subsequent failure cannot resubmit.\n\nThe exponent uses the budget after decrementing it. With an initial `retries=1`, the first failure takes the budget from one to zero and schedules an eight-second delay. Four seconds is the first delay for the default initial budget of two."}, {"n": 62, "end": 63, "zh": "将原函数和参数连同剩余预算重新提交。新条目获得新的到期时间和序号，所以等待中的重试不会占用当前运行栈。\n\n重试是一笔新的 `put`。它可以由另一条工作线程执行。排队时间从重新提交这一刻算起，所以旧条目此前花费的执行时间不会抵扣这次退避。", "en": "Resubmit the same callable and arguments with the reduced budget. A new deadline and queue entry represent the pending retry outside the current call stack.\n\nA retry performs a new `put` and may be executed by a different worker. Its deadline is measured from resubmission, so time already spent executing the old entry does not reduce this backoff."}, {"n": 64, "end": 65, "zh": "无论成功、放弃还是已经安排重试，都要结清刚领取的旧条目。漏掉这一项会使 join 一直等待尚未归零的计数。\n\n只看单个失败任务时，领取后未完成计数是 1，重新提交后变成 2，旧条目的 `task_done()` 再使它回到 1。等新尝试也结清，`join()` 才能在计数为 0 时返回。", "en": "Always account for the claimed entry, whether it succeeded, exhausted its budget or created a retry. Otherwise join waits on an outstanding count forever.\n\nFor one failing job, the unfinished count is one after dequeue, rises to two on resubmission, and returns to one when the old entry calls `task_done()`. Once the new attempt also settles, `join()` can return at zero."}]}, {"start": 67, "end": 74, "summary_zh": "等待任务与停止线程是两种操作", "summary_en": "Waiting for work and stopping workers", "lines": [{"n": 67, "end": 69, "zh": "join 等待队列的未完成计数归零。重试先入队、旧尝试随后结清，因此这个等待也包括已安排的后续尝试。\n\n如果工作函数自己还在运行，队列可能已经看起来为空。`join` 等的是未完成条目数，因此即使没有待领取的项目，也会等待正在执行的函数结清。", "en": "Wait until the unfinished-entry count reaches zero. A retry enters before the old attempt is marked done, so that retry is included in the wait.\n\nThe pending queue can look empty while a worker is still executing. `join` waits for unfinished entries, so an already-dequeued callable still prevents it from returning."}, {"n": 71, "end": 74, "zh": "通知线程停止，再对每个线程最多等一秒。它不会替你排空队列，且 join 的超时是逐线程计算。\n\n如果调用方要求已提交的全部任务执行完，可以先等 `join()`，再发出停止信号。直接关闭时，尚未领取的条目可能留在队列中，已经在运行的用户函数也可能超过这一秒的等候时间。", "en": "Signal shutdown and wait up to one second per worker. This does not drain the queue, and the timeout applies separately to each thread.\n\nA caller that needs every submitted entry to finish can await `join()` before requesting shutdown. Immediate shutdown can leave unclaimed entries behind, and a running callable can outlast its worker's one-second join timeout."}]}], "outline": [{"kind": "class", "name": "Task", "children": [{"kind": "attribute", "name": "fn", "children": [], "start": 12, "end": 12, "zh": "fn: object", "en": "fn: object"}, {"kind": "attribute", "name": "args", "children": [], "start": 13, "end": 13, "zh": "args: tuple = ()", "en": "args: tuple = ()"}, {"kind": "attribute", "name": "kwargs", "children": [], "start": 14, "end": 14, "zh": "kwargs: dict = field(default_factory=dict)", "en": "kwargs: dict = field(default_factory=dict)"}, {"kind": "attribute", "name": "retries_left", "children": [], "start": 15, "end": 15, "zh": "默认可重试 2 次，另加首次尝试最多运行 3 次。delay 是本次入队等待的秒数，下一次重试会重新计算。\n\n`retries_left` 统计失败后还能新建多少个条目。传入 0 仍然会执行第一次调用。工作线程判断何时执行时读取队列条目的绝对截止时间，`Task.delay` 只是这次提交携带的相对时长。", "en": "Two retries allow up to three attempts including the initial run. delay belongs to this queue entry and is recalculated on resubmission.\n\n`retries_left` counts the replacement entries that may still be created after a failure. A budget of zero still allows the initial call. Workers read the absolute deadline from the queue tuple to decide when to run. The task's `delay` field contains the relative delay supplied for this submission."}, {"kind": "attribute", "name": "delay", "children": [], "start": 16, "end": 16, "zh": "delay: float = 0.0", "en": "delay: float = 0.0"}], "start": 11, "end": 16, "zh": "保存一次可重试的调用", "en": "Carries a retryable invocation"}, {"kind": "class", "name": "TaskQueue", "children": [{"kind": "method", "name": "__init__", "children": [], "start": 27, "end": 36, "zh": "启动消费同一队列的线程", "en": "Starts workers sharing one queue"}, {"kind": "attribute", "name": "_queue", "children": [], "start": 28, "end": 28, "zh": "self._queue = queue.PriorityQueue()", "en": "self._queue = queue.PriorityQueue()"}, {"kind": "attribute", "name": "_workers", "children": [], "start": 29, "end": 29, "zh": "self._workers = []", "en": "self._workers = []"}, {"kind": "attribute", "name": "_seq", "children": [], "start": 30, "end": 30, "zh": "递增序号为相同到期时间打破平局，锁保护领号这一步。停止事件是共享状态，线程不用各自维护退出通知。\n\n这里有两种并发协作。`_lock` 把计数器的读取和修改放在同一临界区。`_stopped` 保留停止状态，还能唤醒在事件上等待的线程。实际队列的并发读写由 `PriorityQueue` 自己管理。", "en": "A locked sequence counter breaks deadline ties. One shared event communicates shutdown to all workers.\n\nTwo separate mechanisms coordinate the workers. `_lock` keeps reading and updating the sequence counter in one critical section. `_stopped` both stores the stop request and wakes threads waiting on the event. `PriorityQueue` handles concurrent queue reads and writes itself."}, {"kind": "attribute", "name": "_lock", "children": [], "start": 31, "end": 31, "zh": "self._lock = threading.Lock()", "en": "self._lock = threading.Lock()"}, {"kind": "attribute", "name": "_stopped", "children": [], "start": 32, "end": 32, "zh": "self._stopped = threading.Event()", "en": "self._stopped = threading.Event()"}, {"kind": "method", "name": "submit", "children": [], "start": 38, "end": 44, "zh": "给任务分配到期时间和平局序号", "en": "Assigns a deadline and a tie-breaker"}, {"kind": "method", "name": "_run", "children": [], "start": 46, "end": 65, "zh": "执行并在失败后重新入队", "en": "Runs an attempt and requeues eligible failures"}, {"kind": "method", "name": "join", "children": [], "start": 67, "end": 69, "zh": "等待所有队列条目结清", "en": "Waits for all queue entries"}, {"kind": "method", "name": "shutdown", "children": [], "start": 71, "end": 74, "zh": "通知线程结束循环", "en": "Signals workers to leave the loop"}], "start": 19, "end": 74, "zh": "协调调度、执行与退出", "en": "Coordinates scheduling, execution and shutdown"}]}], "book": {"zh": {"index": "# demo-project 项目教程\n\n追踪一次延迟发送，从保存调用、按截止时间排队，到工作线程执行和失败后重新入队。后两章转到浏览器，比较 HTTP 重试、防抖与轮询各自由谁计时。\n\n```mermaid\nflowchart TD\n    A0[\"把一次调用装进任务\"]\n    A1[\"到期时间与稳定排序\"]\n    A2[\"工作线程的一次尝试\"]\n    A3[\"重试为何再次入队\"]\n    A4[\"浏览器请求共享的时间预算\"]\n    A5[\"连续事件与串行轮询\"]\n    A0 -- \"函数与实参\" --> A1\n    A1 -- \"取出最早到期条目\" --> A2\n    A2 -- \"执行抛出异常\" --> A3\n    A3 -- \"带延迟重新提交\" --> A1\n```\n\n## 章节目录\n\n1. [把一次调用装进任务](01_把一次调用装进任务.md)\n2. [到期时间与稳定排序](02_到期时间与稳定排序.md)\n3. [工作线程的一次尝试](03_工作线程的一次尝试.md)\n4. [重试为何再次入队](04_重试为何再次入队.md)\n5. [浏览器请求共享的时间预算](05_浏览器请求共享的时间预算.md)\n6. [连续事件与串行轮询](06_连续事件与串行轮询.md)\n\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "chapters": [{"name": "01_把一次调用装进任务.md", "title": "把一次调用装进任务", "markdown": "# 第 1 章　把一次调用装进任务\n\n假设调用方要在两秒后执行 `send(\"ready\")`。现在调用 send 会立即发送；只保存名字又会丢掉参数。任务对象把函数本身和这次调用的实参放在一起，生产者和消费者便不必在同一时间运行。\n\n## 保存的是什么\n\n```python\njob = Task(fn=send, args=(\"ready\",), retries_left=2)\njob.fn(*job.args, **job.kwargs)\n```\n\n第一行描述工作，第二行才发生发送。任务还带有关键字参数和剩余重试次数。默认关键字字典为每个任务重新创建，因此一个任务对字典的修改不会污染下一个任务的默认值。[`task_queue.py · L10–16`](source:task_queue.py#L10-L16)。\n\n## 由谁决定何时运行\n\n调用方把函数交给 submit。submit 只创建记录并入队，返回值不会携带 send 的结果。消费者稍后才恢复这次调用。接下来要解决的问题是：同时有几个任务在等，哪一个先拿到线程？[`task_queue.py · TaskQueue.submit`](source:task_queue.py#L38-L44)。\n\n下一章 · [到期时间与稳定排序](02_到期时间与稳定排序.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 10, "end": 16, "label": "`task_queue.py · L10–16`"}, {"file": "task_queue.py", "start": 38, "end": 44, "label": "`task_queue.py · TaskQueue.submit`"}]}, {"name": "02_到期时间与稳定排序.md", "title": "到期时间与稳定排序", "markdown": "# 第 2 章　到期时间与稳定排序\n\n上一章 · [把一次调用装进任务](01_把一次调用装进任务.md)\n\n用户说“两秒以后”，优先队列却要比较不同时间提交的任务。若只存延迟秒数，上午提交的两秒任务和下午提交的一秒任务会被错误地放进同一套相对尺度。程序把延迟换成单调时钟上的到期时间。\n\n## 读一个队列条目\n\n```python\nentry = (time.monotonic() + delay, seq, task)\n```\n\n元组从左向右比较。设两个任务截止时刻都是 103，序号分别是 7、8；排在前面的就是 7。到期时刻相等也无需比较两个任务对象。锁只包住领取序号的几行，运行用户函数时不会一直持有它。[`task_queue.py · TaskQueue.submit`](source:task_queue.py#L40-L44)。\n\n## 排序能保证到哪一步\n\n优先级作用于仍在队列中的条目。一个工作线程已经领走尚未到期的任务时，它会在自己的等待中持有这个任务，后来到达的更早任务不能让它自动重新领件。区分“出队顺序”和“真正执行时刻”，下一章的工作循环就容易理解了。[`task_queue.py · TaskQueue._run`](source:task_queue.py#L46-L56)。\n\n下一章 · [工作线程的一次尝试](03_工作线程的一次尝试.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 40, "end": 44, "label": "`task_queue.py · TaskQueue.submit`"}, {"file": "task_queue.py", "start": 46, "end": 56, "label": "`task_queue.py · TaskQueue._run`"}]}, {"name": "03_工作线程的一次尝试.md", "title": "工作线程的一次尝试", "markdown": "# 第 3 章　工作线程的一次尝试\n\n上一章 · [到期时间与稳定排序](02_到期时间与稳定排序.md)\n\n提交方刚返回，谁在继续运行？初始化队列时就已经启动多个后台线程，每个线程进入同一消费循环。它们从同一个优先队列领取不同条目，执行者和提交者不必互相调用。\n\n## 跟踪一次领取\n\n```mermaid\nsequenceDiagram\n participant Q as 队列\n participant W as 工作线程\n participant F as 任务函数\n W->>Q: 领取条目\n Q-->>W: 到期时间与任务\n W->>W: 等待到期或停止信号\n W->>F: 使用保存的参数执行\n W->>Q: 结清本次尝试\n```\n\n如果队列空，get 最多阻塞 0.2 秒，让线程有机会重新检查停止信号。如果已经取到任务但还没到时间，线程等待剩余的时间。停止事件也能提前唤醒这次等待，而源码在等待之后会继续执行函数。[`task_queue.py · TaskQueue._run`](source:task_queue.py#L46-L56)。\n\n## 为什么 join 和 shutdown 分开\n\njoin 盯的是队列的未完成条目计数；shutdown 设置事件，并给各线程有限时间退出。调用者若想等待所有已提交工作处理完，可以先 join 再 shutdown。若一次调用失败，这个条目的完成计数和它是否再试是两个独立决定。[`task_queue.py · TaskQueue.join`](source:task_queue.py#L67-L74)。\n\n下一章 · [重试为何再次入队](04_重试为何再次入队.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 46, "end": 56, "label": "`task_queue.py · TaskQueue._run`"}, {"file": "task_queue.py", "start": 67, "end": 74, "label": "`task_queue.py · TaskQueue.join`"}]}, {"name": "04_重试为何再次入队.md", "title": "重试为何再次入队", "markdown": "# 第 4 章　重试为何再次入队\n\n上一章 · [工作线程的一次尝试](03_工作线程的一次尝试.md)\n\n假设 send 的第一次执行抛出异常，重试预算起初为 2。简单地在原地马上再调用一次，会继续占用这个线程，也绕过优先队列的调度。这里的处理方式是构造下一次尝试，再走一遍提交路径。\n\n## 手算两次延迟\n\n| 尝试结果 | 扣减后预算 | 下次延迟 |\n|---|---:|---:|\n| 第一次失败 | 1 | 4 秒 |\n| 第二次失败 | 0 | 8 秒 |\n| 第三次失败 | 无 | 不再提交 |\n\n先减预算再计算退避是这个数列的关键。新条目保留函数与调用参数，但拿到新的到期时间和序号。延迟公式还带有 30 秒上限。[`task_queue.py · TaskQueue._run`](source:task_queue.py#L57-L63)。\n\n## 哪一次算完成\n\n第一次失败后，新条目已经增加了队列未完成数，finally 才结清旧条目。因此 join 仍会等待后续尝试。若 send 在报错前已经发出消息，重试也可能造成重复发送；队列追踪的是执行尝试，无法根据函数抛错推断外部效果。[`task_queue.py · TaskQueue._run`](source:task_queue.py#L62-L69)。\n\n下一章 · [浏览器请求共享的时间预算](05_浏览器请求共享的时间预算.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 57, "end": 63, "label": "`task_queue.py · TaskQueue._run`"}, {"file": "task_queue.py", "start": 62, "end": 69, "label": "`task_queue.py · TaskQueue._run`"}]}, {"name": "05_浏览器请求共享的时间预算.md", "title": "浏览器请求共享的时间预算", "markdown": "# 第 5 章　浏览器请求共享的时间预算\n\n上一章 · [重试为何再次入队](04_重试为何再次入队.md)\n\n浏览器工具和线程队列是两个独立模块。把同样的“失败后再试”问题放到 HTTP 请求里，最值得追踪的对象就从队列条目变成了 AbortController：每一次网络尝试是否有自己的超时时钟？\n\n## 时钟创建在循环的哪一边\n\n```javascript\nconst controller = new AbortController();\nconst timer = setTimeout(() => controller.abort(), this.timeout);\n```\n\n这两行发生在重试循环之前。一个 request 的所有 fetch 共用同一个 signal，退避等待也消耗同一份墙钟时间。若第一次失败时已经过了大半个期限，第二次尝试不会额外拿到一份完整超时。[`frontend.js · ApiClient.request`](source:frontend.js#L18-L34)。\n\n## 区分返回和清理路径\n\n请求得到非成功 HTTP 状态会抛错。中止异常使循环直接结束，其他错误先等待再重试。成功路径直接返回解析后的 JSON，位于循环下方的 clearTimeout 只在走到那里时才执行。这可以通过沿成功和失败路径各走一次检查出来。[`frontend.js · ApiClient.request`](source:frontend.js#L29-L39)。\n\n下一章 · [连续事件与串行轮询](06_连续事件与串行轮询.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "frontend.js", "start": 18, "end": 34, "label": "`frontend.js · ApiClient.request`"}, {"file": "frontend.js", "start": 29, "end": 39, "label": "`frontend.js · ApiClient.request`"}]}, {"name": "06_连续事件与串行轮询.md", "title": "连续事件与串行轮询", "markdown": "# 第 6 章　连续事件与串行轮询\n\n上一章 · [浏览器请求共享的时间预算](05_浏览器请求共享的时间预算.md)\n\n想象用户每敲一个键都会触发一次搜索，而结果视图还要定时刷新。前者想把一串输入合并成最后一次，后者则希望一轮请求完成后再安排下一轮。两者都用计时器，却有不同的“下一次开始”条件。\n\n## 防抖保存最后一次调用\n\n若等待窗口为 300 毫秒，在 0、100、180 毫秒各调用一次包装函数，前两次预约会被后面的调用取消。没有更多输入时，最后一次约在 480 毫秒之后触发，并使用最后一次的参数和接收者。[`frontend.js · debounce`](source:frontend.js#L3-L9)。\n\n## 轮询把间隔放在完成之后\n\npoll 立即启动 tick，在循环里先 await fn()，再等 interval。设请求耗时 700 毫秒，间隔为 1000 毫秒，理想情况下相邻两轮开始相差约 1700 毫秒。返回的停止函数会阻止未来迭代，已经进行中的请求仍会完成。[`frontend.js · poll`](source:frontend.js#L50-L64)。\n\n回顾这两个文件，可以用一个问题区分所有机制：是谁持有“下一次执行”的状态？任务队列持有排队条目，工作线程持有已经领走的任务，防抖闭包持有最后一个计时器，轮询循环持有正在等待的 Promise。\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "frontend.js", "start": 3, "end": 9, "label": "`frontend.js · debounce`"}, {"file": "frontend.js", "start": 50, "end": 64, "label": "`frontend.js · poll`"}]}]}, "en": {"index": "# Tutorial: demo-project\n\nFollow a delayed send from a captured call to a scheduled entry, a worker and a potential retry. Then compare three independent timing policies in the browser: HTTP retries, debouncing and polling.\n\n```mermaid\nflowchart TD\n    A0[\"Capturing a call as a job\"]\n    A1[\"Deadlines and stable queue ordering\"]\n    A2[\"One attempt in a worker thread\"]\n    A3[\"Why a retry is a fresh queue entry\"]\n    A4[\"A shared deadline for browser retries\"]\n    A5[\"Bursts of events and serial polling\"]\n    A0 -- \"call and arguments\" --> A1\n    A1 -- \"claim earliest entry\" --> A2\n    A2 -- \"invocation raises\" --> A3\n    A3 -- \"resubmit with delay\" --> A1\n```\n\n## Chapters\n\n1. [Capturing a call as a job](01_把一次调用装进任务.md)\n2. [Deadlines and stable queue ordering](02_到期时间与稳定排序.md)\n3. [One attempt in a worker thread](03_工作线程的一次尝试.md)\n4. [Why a retry is a fresh queue entry](04_重试为何再次入队.md)\n5. [A shared deadline for browser retries](05_浏览器请求共享的时间预算.md)\n6. [Bursts of events and serial polling](06_连续事件与串行轮询.md)\n\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "chapters": [{"name": "01_把一次调用装进任务.md", "title": "Capturing a call as a job", "markdown": "# Chapter 1: Capturing a call as a job\n\nSuppose the caller wants to run `send(\"ready\")` in two seconds. Calling send now would send immediately, while keeping only its name would lose the argument. A task captures both the callable and the arguments for this particular invocation, decoupling producer time from consumer time.\n\n## What crosses the thread boundary?\n\n```python\njob = Task(fn=send, args=(\"ready\",), retries_left=2)\njob.fn(*job.args, **job.kwargs)\n```\n\nThe first line describes work; the second performs it. The record also holds keyword arguments and a retry budget. Each task receives its own default dictionary so changes to one job do not leak into another’s defaults. [`task_queue.py · L10–16`](source:task_queue.py#L10-L16).\n\n## Who chooses when it runs?\n\nThe caller passes the function to submit, which records and enqueues it. Its return value does not contain send’s result. A consumer will reconstruct the call later. With several jobs pending, which one should receive a worker first? [`task_queue.py · TaskQueue.submit`](source:task_queue.py#L38-L44).\n\nContinue · [Deadlines and stable queue ordering](02_到期时间与稳定排序.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 10, "end": 16, "label": "`task_queue.py · L10–16`"}, {"file": "task_queue.py", "start": 38, "end": 44, "label": "`task_queue.py · TaskQueue.submit`"}]}, {"name": "02_到期时间与稳定排序.md", "title": "Deadlines and stable queue ordering", "markdown": "# Chapter 2: Deadlines and stable queue ordering\n\nPreviously · [Capturing a call as a job](01_把一次调用装进任务.md)\n\nThe caller says “in two seconds”, but the queue must compare jobs submitted at different times. Comparing raw delays would put a morning submission and an afternoon submission on incompatible scales. The queue converts each delay to a deadline on a monotonic clock.\n\n## Read one queue entry\n\n```python\nentry = (time.monotonic() + delay, seq, task)\n```\n\nTuple comparison proceeds left to right. If two deadlines are both 103 and their sequence numbers are 7 and 8, entry 7 comes first. Ties never require comparing task objects. The lock protects only sequence allocation; it is not held while a user function runs. [`task_queue.py · TaskQueue.submit`](source:task_queue.py#L40-L44).\n\n## What ordering actually guarantees\n\nPriority applies to entries still in the queue. Once a worker claims a future job it holds that entry while waiting. A new job with an earlier deadline cannot automatically make that worker exchange its claim. Separate dequeue order from actual execution time when following the worker loop. [`task_queue.py · TaskQueue._run`](source:task_queue.py#L46-L56).\n\nContinue · [One attempt in a worker thread](03_工作线程的一次尝试.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 40, "end": 44, "label": "`task_queue.py · TaskQueue.submit`"}, {"file": "task_queue.py", "start": 46, "end": 56, "label": "`task_queue.py · TaskQueue._run`"}]}, {"name": "03_工作线程的一次尝试.md", "title": "One attempt in a worker thread", "markdown": "# Chapter 3: One attempt in a worker thread\n\nPreviously · [Deadlines and stable queue ordering](02_到期时间与稳定排序.md)\n\nOnce submit returns, what keeps running? Queue construction has already launched background threads, each entering the same consumer loop. They claim separate entries from one shared priority queue; the producer does not invoke a particular consumer.\n\n## Trace a claim\n\n```mermaid\nsequenceDiagram\n participant Q as Queue\n participant W as Worker\n participant F as Callable\n W->>Q: get\n Q-->>W: due time and task\n W->>W: wait until due or stop signal\n W->>F: invoke with saved arguments\n W->>Q: task_done\n```\n\nAn empty queue blocks get for at most 0.2 seconds, giving the worker a chance to recheck its stop signal. Once a future job is claimed, the worker waits for the remaining interval. A stop event can wake this wait early; the code then proceeds to invoke the callable. [`task_queue.py · TaskQueue._run`](source:task_queue.py#L46-L56).\n\n## Why joining and stopping differ\n\nJoin waits for the queue’s unfinished-entry count, whereas shutdown signals workers and waits a bounded time for each one. To drain submitted work a caller can join before shutting down. Failure raises two separate questions: has this entry been accounted for, and should a fresh attempt be scheduled? [`task_queue.py · TaskQueue.join`](source:task_queue.py#L67-L74).\n\nContinue · [Why a retry is a fresh queue entry](04_重试为何再次入队.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 46, "end": 56, "label": "`task_queue.py · TaskQueue._run`"}, {"file": "task_queue.py", "start": 67, "end": 74, "label": "`task_queue.py · TaskQueue.join`"}]}, {"name": "04_重试为何再次入队.md", "title": "Why a retry is a fresh queue entry", "markdown": "# Chapter 4: Why a retry is a fresh queue entry\n\nPreviously · [One attempt in a worker thread](03_工作线程的一次尝试.md)\n\nSuppose send raises on its first invocation with a retry budget of two. Invoking it again immediately in place would occupy this worker and bypass queue scheduling. Instead the handler creates a new attempt through the submission path.\n\n## Work out the two delays\n\n| Outcome | Remaining after decrement | Delay |\n|---|---:|---:|\n| First failure | 1 | 4 seconds |\n| Second failure | 0 | 8 seconds |\n| Third failure | none | No new submission |\n\nThe budget is decremented before backoff is calculated. The new entry retains the callable and its arguments but receives a new deadline and sequence number. The delay formula also caps at thirty seconds. [`task_queue.py · TaskQueue._run`](source:task_queue.py#L57-L63).\n\n## Which attempt is done?\n\nAfter the first failure, resubmission increases the unfinished count before finally accounts for the old entry. Join therefore still waits for later attempts. If send emitted a message before raising, a retry may duplicate that effect: the queue tracks attempts and cannot infer external side effects from an exception. [`task_queue.py · TaskQueue._run`](source:task_queue.py#L62-L69).\n\nContinue · [A shared deadline for browser retries](05_浏览器请求共享的时间预算.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "task_queue.py", "start": 57, "end": 63, "label": "`task_queue.py · TaskQueue._run`"}, {"file": "task_queue.py", "start": 62, "end": 69, "label": "`task_queue.py · TaskQueue._run`"}]}, {"name": "05_浏览器请求共享的时间预算.md", "title": "A shared deadline for browser retries", "markdown": "# Chapter 5: A shared deadline for browser retries\n\nPreviously · [Why a retry is a fresh queue entry](04_重试为何再次入队.md)\n\nThe browser helpers and worker queue are independent modules. Ask the same retry question about HTTP and the key object changes from a queue entry to an AbortController: does each network attempt receive a fresh timeout?\n\n## Locate the timer relative to the loop\n\n```javascript\nconst controller = new AbortController();\nconst timer = setTimeout(() => controller.abort(), this.timeout);\n```\n\nBoth lines execute before the retry loop. Every fetch in a request shares the signal, and backoff consumes the same wall-clock budget. If most of the deadline elapses on the first failure, the second attempt does not receive another full timeout. [`frontend.js · ApiClient.request`](source:frontend.js#L18-L34).\n\n## Separate success and cleanup paths\n\nAn unsuccessful HTTP status raises. An abort exits the loop; other errors enter backoff. Success returns the parsed JSON directly, so the clearTimeout below the loop is reached only on the paths that fall through. Trace one success and one failure to see the difference. [`frontend.js · ApiClient.request`](source:frontend.js#L29-L39).\n\nContinue · [Bursts of events and serial polling](06_连续事件与串行轮询.md)\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "frontend.js", "start": 18, "end": 34, "label": "`frontend.js · ApiClient.request`"}, {"file": "frontend.js", "start": 29, "end": 39, "label": "`frontend.js · ApiClient.request`"}]}, {"name": "06_连续事件与串行轮询.md", "title": "Bursts of events and serial polling", "markdown": "# Chapter 6: Bursts of events and serial polling\n\nPreviously · [A shared deadline for browser retries](05_浏览器请求共享的时间预算.md)\n\nImagine typing into a search box while a separate view refreshes periodically. The search should coalesce a burst into its last event. The refresh loop should start its next interval after the current request settles. Both use timers but define the next start differently.\n\n## Debouncing keeps the last call\n\nWith a 300-millisecond debounce window, calls at 0, 100 and 180 milliseconds cancel the first two reservations. If no more arrive, the final call becomes eligible around 480 milliseconds and uses its own arguments and receiver. [`frontend.js · debounce`](source:frontend.js#L3-L9).\n\n## Polling measures from completion\n\nPoll starts tick immediately. Each iteration awaits fn before waiting its interval. If the operation takes 700 milliseconds and the interval is 1000, adjacent start times are about 1700 milliseconds apart under ideal scheduling. The returned stop function prevents future iterations while allowing an in-flight operation to finish. [`frontend.js · poll`](source:frontend.js#L50-L64).\n\nAcross these two files one question separates the mechanisms: who owns the state for the next execution? The queue holds pending entries, a worker holds a claimed job, the debounce closure holds the last timer, and the polling loop awaits the current promise.\n\n---\n\nTutorial workflow adapted from [PocketFlow-Tutorial-Codebase-Knowledge](https://github.com/The-Pocket/PocketFlow-Tutorial-Codebase-Knowledge)", "refs": [{"file": "frontend.js", "start": 3, "end": 9, "label": "`frontend.js · debounce`"}, {"file": "frontend.js", "start": 50, "end": 64, "label": "`frontend.js · poll`"}]}]}}, "tree": ["frontend.js", "task_queue.py"], "architecture": {"summary": {"zh": "仓库包含两套独立工具。Python 在工作线程中调度和重试函数调用。JavaScript 在浏览器里管理 HTTP 请求、输入防抖和串行轮询。", "en": "The repository contains two independent toolsets. Python schedules and retries callables on worker threads. JavaScript manages HTTP requests, debounced events and serial polling in the browser."}, "paths": {"frontend.js": {"zh": "为浏览器提供会超时、可重试的 HTTP 客户端。防抖函数合并连续输入，轮询函数等上一次请求结束后再发起下一次。", "en": "Provides a browser HTTP client with a shared timeout and retries. Its debounce helper combines bursts of input, and polling waits for each callback to finish before starting another."}, "task_queue.py": {"zh": "把函数调用按到期时间送入队列，由工作线程领取并执行。失败的任务按剩余预算延迟重试，调用方可以等待所有尝试完成。", "en": "Queues function calls by due time for worker threads to execute. Failed calls use their remaining retry budget, and callers can wait for all attempts to finish."}}, "modules": [{"id": "schedule", "title": {"zh": "任务和调度队列", "en": "Tasks and scheduling"}, "role": {"zh": "把一次函数调用连同参数和重试预算保存为任务，按到期时间和序号排队。", "en": "Captures a callable, arguments and retry budget, then orders entries by deadline and sequence number."}, "paths": ["task_queue.py"], "refs": [{"file": "task_queue.py", "start": 38, "end": 44, "zh": "TaskQueue.submit · 生成队列条目", "en": "TaskQueue.submit · create a queue entry"}], "files": ["task_queue.py"]}, {"id": "workers", "title": {"zh": "工作线程", "en": "Worker threads"}, "role": {"zh": "领取最早到期的任务，执行函数，安排失败重试并结清本次尝试。", "en": "Take the earliest queued entry, invoke its callable, reschedule eligible failures and account for each attempt."}, "paths": ["task_queue.py"], "refs": [{"file": "task_queue.py", "start": 46, "end": 65, "zh": "TaskQueue._run · 执行与重试", "en": "TaskQueue._run · execution and retries"}], "files": ["task_queue.py"]}, {"id": "http", "title": {"zh": "浏览器 HTTP 客户端", "en": "Browser HTTP client"}, "role": {"zh": "为一个请求的全部尝试设置共同期限，处理 HTTP 错误、解析失败和退避。", "en": "Uses one deadline for all attempts of a request and handles HTTP errors, parse failures and backoff."}, "paths": ["frontend.js"], "refs": [{"file": "frontend.js", "start": 18, "end": 39, "zh": "ApiClient.request · 请求的完整生命周期", "en": "ApiClient.request · lifetime of a request"}], "files": ["frontend.js"]}, {"id": "events", "title": {"zh": "防抖与轮询", "en": "Debounce and polling"}, "role": {"zh": "防抖保留最后一次输入。轮询等当前回调完成并经过间隔后才开始下一轮。", "en": "Debounce retains the latest invocation. Polling waits for the current callback and a full interval before starting another iteration."}, "paths": ["frontend.js"], "refs": [{"file": "frontend.js", "start": 3, "end": 9, "zh": "debounce · 延迟最新回调", "en": "debounce · defer the latest invocation"}, {"file": "frontend.js", "start": 50, "end": 63, "zh": "poll · 调用与停止条件", "en": "poll · execution and stop conditions"}], "files": ["frontend.js"]}], "relations": [{"from": "schedule", "to": "workers", "zh": "提供到期时间和任务", "en": "Supplies due time and task"}, {"from": "workers", "to": "schedule", "zh": "失败后重新提交", "en": "Resubmits a failed attempt"}]}, "structure": {"repo_zh": "一次提交可以触发多次执行。沿一件任务从入队到重试的路径，观察线程之间传递了哪些信息。最后比较独立的浏览器工具如何为请求设置时间预算。", "repo_en": "One submission can trigger several attempts. Follow a job from enqueue to retry, then compare the independent browser client’s timeout policy.", "dirs": {}, "files": {"task_queue.py": {"zh": "线程池任务队列：优先级队列调度，失败指数退避重试", "en": "Thread-pool task queue: priority scheduling with backoff retries"}, "frontend.js": {"zh": "浏览器工具：debounce 防抖、带超时重试的 API 客户端、轮询", "en": "Browser helpers: debounce, timeout/retry API client, polling"}}}};</script>
 <script>(function () {
   "use strict";
 
@@ -4566,8 +4664,7 @@ globalThis["mermaid"] = globalThis.__esbuild_esm_mermaid_nm["mermaid"].default;
       noServer: "当前为离线 HTML，未连接本地服务。\n要使用划词提问，请在项目目录运行：\n\npython -m mcr.serve <repo> --annotations <dir>\n\n并设置环境变量 MCR_API_KEY（OpenAI 兼容接口）。",
       thinking: "正在解读选中代码…", error: "请求失败：",
       sendError: "发送失败，请重试。",
-      overview: "仓库总览", overviewCrumb: "仓库导读",
-      annotatedStats: "{a} / {b} 个源文件附有双语讲解",
+      overview: "仓库架构图", overviewCrumb: "仓库架构",
       noAnnotation: "该文件尚未生成注释，仅展示源代码。"
     },
     en: {
@@ -4578,8 +4675,7 @@ globalThis["mermaid"] = globalThis.__esbuild_esm_mermaid_nm["mermaid"].default;
       noServer: "This is an offline HTML file with no local server attached.\nTo enable code questions, run:\n\npython -m mcr.serve <repo> --annotations <dir>\n\nand set MCR_API_KEY (OpenAI-compatible API).",
       thinking: "Explaining the selection…", error: "Request failed: ",
       sendError: "Failed to send. Please retry.",
-      overview: "Overview", overviewCrumb: "Repository guide",
-      annotatedStats: "{a} of {b} source files have bilingual guides",
+      overview: "Repository map", overviewCrumb: "Repository architecture",
       noAnnotation: "No annotations for this file yet — showing source code only."
     }
   };
@@ -4694,9 +4790,9 @@ function renderBook(container) {
   const current = edition.chapters[i];
   const nav = el("details", "book-nav");
   nav.open = !matchMedia("(max-width: 900px)").matches;
-  nav.append(el("summary","",caption("教程目录","Contents")));
+  nav.append(el("summary","",caption("文章目录","Article index")));
   const contents = el("nav");
-  contents.append(link({},"‹ " + caption("教程首页","Tutorial home")));
+  contents.append(link({book:1},"‹ " + caption("文章目录","Article index")));
   chapters.forEach((ch,n) => {
     const a = chapterLink(ch, bookId(n) + "   " + ch.title[state.lang]);
     if (n === i) a.setAttribute("aria-current","page");
@@ -4717,7 +4813,7 @@ function renderBook(container) {
       const map = el("section","book-index-diagram");
       diagram.before(spread);
       directory.append(title,list);
-      map.append(el("h2","",caption("架构图","Architecture")),diagram);
+      map.append(el("h2","",caption("章节关系","Chapter relationships")),diagram);
       spread.append(directory,map);
     }
   }
@@ -4752,6 +4848,7 @@ function renderBook(container) {
       if (name && target < 0 && name !== "index.md") { a.removeAttribute("href"); return; }
       const q = new URLSearchParams();
       if (target >= 0) q.set("chapter",bookId(target));
+      else q.set("book","1");
       if (section) q.set("section",section);
       a.href = "#" + (q.toString() || "overview");
     }
@@ -4762,19 +4859,15 @@ function renderBook(container) {
       diagrams.push(drawBookDiagram(code.parentElement,code.textContent,edition,!current));
     } else if (window.hljs && hljs.getLanguage(code.className.slice(9))) hljs.highlightElement(code);
   });
-  if (current) {
-    const steps = el("nav","book-steps");
-    if (i>0) steps.append(chapterLink(chapters[i-1],"‹ " + chapters[i-1].title[state.lang]));
-    if (i+1<chapters.length) steps.append(chapterLink(chapters[i+1],chapters[i+1].title[state.lang] + " ›"));
-    article.append(steps);
-  }
   const heading = headings.get(params().get("section"));
   const resume = history.state?.resume;
   const anchor = resume && article.querySelectorAll(".book-source")[Number(resume.ref)];
-  if (anchor && resume.hash === (location.hash || "#overview")) {
+  const savedScroll = history.state?.readingScroll;
+  if (savedScroll != null || (anchor && resume.hash === (location.hash || "#overview"))) {
     const content = $("content");
     const restore = () => {
       if (!article.isConnected) return;
+      if (savedScroll != null) { content.scrollTop = savedScroll; return; }
       content.scrollTop += anchor.getBoundingClientRect().top - content.getBoundingClientRect().top - resume.offset;
     };
     // Diagrams can change the height above the citation after the first paint.
@@ -4796,7 +4889,7 @@ function renderBook(container) {
     });
   } else if (heading) requestAnimationFrame(() => heading.scrollIntoView());
 }
-if (firstEdition) mermaid.initialize({startOnLoad:false,securityLevel:"strict",theme:"neutral",
+if (window.mermaid) mermaid.initialize({startOnLoad:false,securityLevel:"strict",theme:"neutral",
   flowchart:{htmlLabels:false,useMaxWidth:true},sequence:{useMaxWidth:true},suppressErrorRendering:true});
 
 const chapters = bookChapters();
@@ -4821,6 +4914,8 @@ function chapterLink(chapter, label, cls) {
 }
 function evidence(file, start, end, label) {
   const target = {file, start, end};
+  if (params().get("from") === "tree") target.from = "tree";
+  if (params().has("module")) target.module = params().get("module");
   if (chapters.length && params().has("chapter")) target.chapter = currentChapter().id;
   return link(target, label, "source-link");
 }
@@ -4831,8 +4926,8 @@ function renderTutorial(container) {
   const lang = state.lang;
   const guide = el("section", "guide");
   const map = el("nav", "map");
-  map.setAttribute("aria-label", caption("架构图", "Architecture map"));
-  map.append(el("h3", "", caption("架构图", "Architecture map")));
+  map.setAttribute("aria-label", caption("专题文章", "Articles"));
+  map.append(el("h3", "", caption("专题文章", "Articles")));
   // Each row is a concept. Arcs use separate lanes so branches and feedback
   // can reach their actual targets without implying a linear runtime pipeline.
   const graph = el("div", "graph");
@@ -4859,7 +4954,7 @@ function renderTutorial(container) {
   });
   chapters.forEach(ch => {
     const node = chapterLink(ch, ch.title[lang], "concept");
-    if (ch === selected) node.setAttribute("aria-current", "step");
+    if (ch === selected) node.setAttribute("aria-current", "page");
     graph.append(node);
   });
   map.append(graph);
@@ -4882,10 +4977,6 @@ function renderTutorial(container) {
     relations.append(chapterLink(other, (outgoing ? "→ " : "← ") + other.title[lang] + " · " + edge[lang]));
   }
   lesson.append(relations);
-  const i = chapters.indexOf(selected), steps = el("div", "steps");
-  if (i) steps.append(chapterLink(chapters[i-1], caption("‹ 上一章", "‹ Previous")));
-  if (i+1 < chapters.length) steps.append(chapterLink(chapters[i+1], caption("下一章 ›", "Next ›")));
-  lesson.append(steps);
   guide.append(map, lesson);
   container.append(guide);
 }
@@ -4926,7 +5017,7 @@ function renderFileIntro(file, note) {
   if (file.symbols.length) {
     const outline = el("details", "outline");
     outline.open = true;
-    outline.append(el("summary", "", caption("类与函数", "Classes and functions")));
+    outline.append(el("summary", "", caption("文件内索引", "Source outline")));
     file.symbols.forEach(sym => {
       const a = evidence(file.path, sym.start, sym.end, sym.name);
       if (sym.name.includes(".")) a.classList.add("method");
@@ -4940,17 +5031,583 @@ function renderFileIntro(file, note) {
 
 function followLocation() {
   const q = params();
-  const idx = fileIndexByPath[q.get("file")];
+  const idx = q.has("file") ? fileIndexByPath[q.get("file")] : undefined;
   if (idx === undefined) { showOverview(); return; }
   selectFile(idx);
   const start = Number(q.get("start")), end = Number(q.get("end"));
   const first = $("reading").querySelector('.row[data-line="' + start + '"]');
-  if (!first) return;
+  if (!first) { $("content").scrollTop = history.state?.readingScroll || 0; return; }
   for (const row of $("reading").querySelectorAll(".row")) {
     const n = Number(row.dataset.line);
     if (n >= start && n <= end) row.classList.add("target-line");
   }
-  first.scrollIntoView({block:"center"});
+  if (history.state?.readingScroll != null) $("content").scrollTop = history.state.readingScroll;
+  else first.scrollIntoView({block:"center"});
+}
+
+  // The file explorer and the whiteboard share a single inventory and source routes.
+const boardViews = new Map();
+let activeBoardSnapshot = () => null;
+let leaveBoard = () => {};
+const branchColors = ["#3768a6", "#258171", "#936036", "#765aa7", "#a34f6e", "#45758b"];
+
+function boardIcon(kind) {
+  const shapes = {
+    root: "M4 3.5h12v13H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 1-2Zm1 10h11M6 4v9",
+    dir: "M2 5a1 1 0 0 1 1-1h4l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z",
+    file: "M5 2.5h6l4 4v10H5Zm6 0v4h4M7.5 10h5M7.5 13h3.5",
+    type: "M3 5 10 2l7 3-7 3Zm0 0v9l7 4 7-4V5m-7 3v10",
+    routine: "M15 3h-2c-2 0-3 2-3.5 5l-1 5c-.5 3-1.5 4-4 4H3M6 9h8",
+    field: "m10 3 7 7-7 7-7-7Z",
+    entry: "M4 10h10m-5-5 5 5-5 5m7-12v14",
+    fit: "M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4"
+  };
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 20 20");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", shapes[kind]);
+  svg.append(path);
+  return svg;
+}
+
+function boardTree() {
+  const byPath = new Map();
+  function visit(path, name, branch, dir) {
+    const node = {path, name, branch, parent: null, kind: dir ? (path ? "dir" : "root") : "file",
+      children: [], count: dir ? 0 : 1};
+    byPath.set(path, node);
+    if (dir) {
+      Object.keys(dir.dirs).sort().forEach((key, index) => {
+        const child = dir.dirs[key];
+        const color = path ? branch : branchColors[index % branchColors.length];
+        node.children.push(visit(child.path + "/", key, color, child));
+      });
+      dir.files.forEach(file => node.children.push(visit(file, file.split("/").pop(), branch, null)));
+      node.children.forEach((child, index) => {
+        child.parent = node; child.position = index + 1; node.count += child.count;
+      });
+    }
+    return node;
+  }
+  return {root: visit("", DATA.repo, "#62768a", repoTree), byPath};
+}
+
+const symbolTitles = {
+  class:["类 / 类型","Class / type"], function:["函数","Function"], method:["方法","Method"],
+  entry:["执行入口","Entry point"], classvar:["类变量","Class variable"], attribute:["实例属性","Instance attribute"],
+  field:["字段声明","Field declaration"], parameter:["初始化参数","Init parameter"], variable:["模块变量","Module variable"], key:["配置项","Key"], declaration:["声明","Declaration"],
+  section:["章节","Section"], statement:["语句","Statement"], group:["分组","Group"], file:["文件","File"]
+};
+
+function fileBoardTree(path) {
+  const file = DATA.files[fileIndexByPath[path]];
+  const role = DATA.architecture.paths[path];
+  const byPath = new Map();
+  const groups = {field:["字段声明","Declared fields"], parameter:["初始化参数","Init parameters"], variable:["模块变量","Module variables"], classvar:["类变量","Class variables"], attribute:["实例属性","Instance attributes"]};
+  function members(items) {
+    const branches = items.filter(s => !Object.hasOwn(groups, s.kind));
+    for (const [kind, label] of Object.entries(groups)) {
+      const children = items.filter(s => s.kind === kind);
+      if (children.length) branches.push({kind:"group", name:caption(...label), children, fieldGroup:true});
+    }
+    return branches;
+  }
+  function visit(data, key, parent, index) {
+    const children = data.fieldGroup ? data.children : members(data.children || []);
+    const title = typeof data.name === "string" ? data.name : data.name[state.lang];
+    const suffix = ["function","method"].includes(data.kind) ? "()" : "";
+    const name = data.kind === "class" ? caption("类 ", "class ") + title :
+      data.kind === "entry" ? caption("入口 · ", "Entry · ") + title : title + suffix;
+    const n = {path:key, name, type:data.kind, info:data, parent, children:[], position:index+1,
+      branch:!parent ? "#62768a" : parent.parent ? parent.branch : branchColors[index % branchColors.length],
+      kind:!parent ? "root" : children.length ? "dir" : "file"};
+    byPath.set(key,n);
+    n.children = children.map((child,i) => visit(child,key+"/"+i,n,i));
+    n.count = n.children.reduce((sum,child) => sum + child.count, 0) || 1;
+    return n;
+  }
+  const definitions = [...(file?.outline || file?.symbols || [])];
+  if (!definitions.length) {
+    const lang = file?.language || path.split("/").pop().split(".").slice(1).pop() || caption("资源", "Resource");
+    definitions.push({kind:"declaration", name:lang, zh:role.zh, en:role.en});
+    if (file) {
+      const count = file.code ? file.code.replace(/\n$/, "").split("\n").length : 0;
+      definitions.push({kind:"section",name:caption(count + " 行文本", count + " lines of text")});
+    }
+  }
+  const data = {name:path.split("/").pop(), kind:"file", ...role, children:definitions};
+  const root = visit(data,"",null,0);
+  return {root, byPath};
+}
+
+function renderArchitecture(container, filePath = "") {
+  const isFile = Boolean(filePath);
+  const {root, byPath} = isFile ? fileBoardTree(filePath) : boardTree();
+  const dirCount = [...byPath.values()].filter(n => n.kind === "dir").length;
+  if (!boardViews.has(filePath)) boardViews.set(filePath, {folded:new Set(), camera:null, selected:null, fit:true, initialized:false});
+  const boardView = boardViews.get(filePath);
+  activeBoardSnapshot = () => ({key:filePath, camera:{...boardView.camera}, folded:[...boardView.folded], fit:boardView.fit, selected:boardView.selected});
+  const stage = el("div", "tree-stage");
+  stage.setAttribute("role", "tree");
+  stage.setAttribute("aria-label", isFile ? caption("文件结构图", "File structure") : caption("仓库文件目录树", "Repository file tree"));
+  const scene = el("div", "tree-scene");
+  const ns = "http://www.w3.org/2000/svg";
+  const edges = document.createElementNS(ns, "svg");
+  edges.setAttribute("class", "tree-edges");
+  edges.setAttribute("aria-hidden", "true");
+  scene.append(edges);
+  stage.append(scene);
+  const tip = el("div", "tree-tip");
+  tip.id = "path-description";
+  tip.setAttribute("role", "tooltip");
+  tip.hidden = true;
+  const controls = el("div", "tree-controls");
+  controls.setAttribute("role", "group");
+  controls.setAttribute("aria-label", caption("画布视图", "Canvas view"));
+  container.append(stage, controls, tip);
+
+  $("crumb").textContent = isFile ? filePath : caption("仓库目录树", "Repository tree") + "  /  " +
+    caption(dirCount + " 个目录 · " + root.count + " 个文件", dirCount + " directories · " + root.count + " files");
+  if (isFile) {
+    const header = el("div","structure-heading");
+    const back = link({node:filePath}, caption("← 返回仓库图", "← Repository map"), "structure-back");
+    back.id = "structure-back";
+    const desc = DATA.architecture.paths[filePath]?.[state.lang] || "";
+    header.append(back, el("p","",desc));
+    container.prepend(header);
+    container.classList.add("file-board");
+  }
+  if (chapters.length) {
+    const articles = link(firstEdition ? {book:1} : {chapter:chapters[0].id}, caption("专题文章", "Articles"), "board-articles");
+    $("lang-toggle").before(articles);
+  }
+
+  function control(action, name, content, fn) {
+    const b = el("button", "board-control");
+    b.type = "button";
+    b.dataset.action = action;
+    b.setAttribute("aria-label", name);
+    b.title = name;
+    b.append(content);
+    b.onclick = fn;
+    controls.append(b);
+    return b;
+  }
+  const zoomOut = control("out", caption("缩小", "Zoom out"), "−", () => zoomCenter(1 / 1.25));
+  const scaleText = control("actual", caption("原始大小", "Actual size"), "100%", () => zoomCenter(1 / boardView.camera.k));
+  const zoomIn = control("in", caption("放大", "Zoom in"), "+", () => zoomCenter(1.25));
+  control("fit", caption("适应画布", "Fit tree"), boardIcon("fit"), () => fitTree());
+  const foldControl = dirCount ? control("fold", "", "", () => {
+    if (boardView.folded.size) boardView.folded.clear();
+    else root.children.filter(n => n.kind === "dir").forEach(n => boardView.folded.add(n.path));
+    boardView.selected = null;
+    hideTip();
+    layout(); fitTree();
+  }) : null;
+
+  const measure = document.createElement("canvas").getContext("2d");
+  const font = getComputedStyle(container);
+  const mono = font.getPropertyValue("--mono").trim();
+  const ui = font.getPropertyValue("--ui").trim();
+  for (const n of byPath.values()) {
+    const isRoot = n.kind === "root";
+    measure.font = isRoot ? "600 19px " + ui : (n.kind === "dir" ? "600 " : "400 ") + "15px " + mono;
+    n.labelWidth = Math.ceil(measure.measureText(n.name).width);
+  }
+  const saved = history.state?.tree || history.state?.resume?.tree;
+  const restore = saved && (saved.key || "") === filePath;
+  const hadCamera = !!boardView.camera || restore;
+  if (restore) {
+    boardView.camera = {...saved.camera};
+    boardView.selected = saved.selected ?? null;
+    boardView.folded = new Set(saved.folded.filter(path => byPath.has(path)));
+    boardView.fit = saved.fit;
+  } else if (!boardView.initialized && isFile && root.count > 24) {
+    for (const n of byPath.values()) if (n.info.fieldGroup && n.children.length > 4) boardView.folded.add(n.path);
+  } else if (!boardView.initialized && root.count > 100) {
+    const budget = Math.max(18, Math.min(40, Math.floor(stage.clientHeight / 29)));
+    const queue = root.children.filter(n => n.kind === "dir");
+    for (const n of byPath.values()) if (n.kind === "dir") boardView.folded.add(n.path);
+    let leaves = root.children.length;
+    for (let i = 0; i < queue.length; i++) {
+      const n = queue[i];
+      if (leaves > 1 && leaves + n.children.length - 1 > budget) continue;
+      leaves += n.children.length - 1;
+      boardView.folded.delete(n.path);
+      queue.push(...n.children.filter(child => child.kind === "dir"));
+    }
+  }
+  boardView.initialized = true;
+  let target = !isFile ? (restore ? saved.selected : null) ?? params().get("node") : null;
+  if (!isFile && target === null && params().has("module")) {
+    const legacy = (DATA.architecture.modules || []).find(m => m.id === params().get("module"));
+    target = legacy?.files[0];
+  }
+  if (byPath.has(target)) {
+    boardView.selected = target;
+    for (let n = byPath.get(target).parent; n; n = n.parent) boardView.folded.delete(n.path);
+  }
+  let visible = [], bounds = {}, tipNode = null, hideTimer;
+  const buttons = new Map(), lines = new Map();
+  let lastSize = [stage.clientWidth, stage.clientHeight];
+  let touched = false, moved = false;
+  const pointers = new Map();
+
+  function hideTip() {
+    clearTimeout(hideTimer);
+    if (tipNode) {
+      buttons.get(tipNode.path)?.removeAttribute("aria-describedby");
+      for (let n = tipNode; n; n = n.parent) {
+        buttons.get(n.path)?.classList.remove("on-route");
+        lines.get(n.path)?.classList.remove("on-route");
+      }
+    }
+    tipNode = null;
+    tip.hidden = true;
+  }
+  function delayedHide() { clearTimeout(hideTimer); hideTimer = setTimeout(() => { if (!tip.contains(document.activeElement)) hideTip(); }, 320); }
+  tip.onpointerenter = () => clearTimeout(hideTimer);
+  tip.onpointerleave = delayedHide;
+  tip.onfocusin = () => clearTimeout(hideTimer);
+  tip.onfocusout = delayedHide;
+  function appendDefinitions(file) {
+    if (!file) return;
+    const symbols = file.symbols || [];
+    if (!symbols.length) return;
+    const groups = new Map();
+    const names = {
+      class:caption("类与类型", "Classes and types"),
+      function:caption("函数", "Functions"),
+      method:caption("方法", "Methods"),
+      declaration:caption("声明", "Declarations")
+    };
+    for (const sym of symbols) {
+      const kind = Object.hasOwn(names, sym.kind) ? sym.kind : "declaration";
+      if (!groups.has(kind)) groups.set(kind, []);
+      groups.get(kind).push(sym);
+    }
+    for (const kind of Object.keys(names)) {
+      const items = groups.get(kind);
+      if (!items) continue;
+      const section = el("section", "tip-definitions");
+      section.append(el("h3", "", names[kind] + " · " + items.length));
+      const list = el("dl");
+      for (const sym of items) {
+        const term = el("dt");
+        term.append(el("code", "", sym.name), el("small", "tip-line", "L" + sym.start));
+        list.append(term);
+        if (sym[state.lang]) list.append(el("dd", "", sym[state.lang]));
+      }
+      section.append(list);
+      tip.append(section);
+    }
+  }
+  function showTip(n, touch = false) {
+    hideTip();
+    const b = buttons.get(n.path);
+    if (!b) return;
+    tipNode = n;
+    for (let p = n; p; p = p.parent) {
+      buttons.get(p.path)?.classList.add("on-route");
+      lines.get(p.path)?.classList.add("on-route");
+    }
+    b.setAttribute("aria-describedby", tip.id);
+    const info = isFile ? n.info : n.path ? DATA.architecture.paths[n.path] : DATA.architecture.summary;
+    const category = isFile ? caption(...(symbolTitles[n.type] || symbolTitles.declaration)) + (info.start ? " · L" + info.start + (info.end > info.start ? "–" + info.end : "") : "") : n.kind === "file" ? caption("文件", "File") :
+      (n.kind === "dir" ? caption("目录", "Directory") : caption("仓库", "Repository")) +
+      caption(" · " + n.count + " 个文件", " · " + n.count + " files");
+    tip.style.setProperty("--branch", n.branch);
+    tip.replaceChildren(el("small", "tip-kind", category), el("strong", "tip-path", isFile ? n.name : n.path || DATA.repo),
+      el("p", "tip-purpose", info[state.lang] || (isFile ? n.children.map(child => child.name).join(", ") : "")));
+    if (touch && n.kind === "dir") {
+      const label = foldLabel(n);
+      const action = el("button", "tip-action", label);
+      action.onclick = () => activate(n);
+      tip.append(action);
+    }
+    if (!isFile) appendDefinitions(DATA.files[fileIndexByPath[n.path]]);
+    tip.style.maxHeight = "";
+    tip.hidden = false;
+    tip.scrollTop = 0;
+    const a = b.getBoundingClientRect(), box = stage.getBoundingClientRect();
+    const left = a.left - box.left, right = a.right - box.left;
+    const top = a.top - box.top, bottom = a.bottom - box.top;
+    const w = tip.offsetWidth, margin = 7;
+    if (left < w + 2*margin && box.width - right < w + 2*margin) {
+      const space = Math.max(top, box.height - bottom) - 2*margin;
+      if (space > 0 && space < tip.offsetHeight) tip.style.maxHeight = space + "px";
+    }
+    const h = tip.offsetHeight;
+    tip.tabIndex = tip.scrollHeight > tip.clientHeight ? 0 : -1;
+    const clamp = (v, max) => Math.max(margin, Math.min(v, max - margin));
+    const candidates = [
+      [right + margin, top], [right + margin, bottom - h],
+      [left, bottom + margin], [left, top - h - margin],
+      [left - w - margin, top], [right - w, bottom + margin], [right - w, top - h - margin],
+      [right + 52, top], [right + 105, top], [right + 52, bottom - h]
+    ];
+    const c = boardView.camera;
+    let chosen, least = Infinity;
+    for (const [px, py] of candidates) {
+      const x = clamp(px, box.width - w), y = clamp(py, box.height - h);
+      let overlap = 0;
+      for (const node of visible) {
+        const l = c.x + node.x*c.k, mid = c.y + node.y*c.k;
+        const ix = Math.min(x+w,l+node.width*c.k) - Math.max(x,l);
+        const iy = Math.min(y+h,mid+15*c.k) - Math.max(y,mid-15*c.k);
+        if (ix > 0 && iy > 0) overlap += ix*iy*(node === n ? 100 : 1);
+      }
+      if (overlap < least) { chosen = [x,y]; least = overlap; }
+      if (!overlap) break;
+    }
+    tip.style.left = chosen[0] + "px";
+    tip.style.top = chosen[1] + stage.offsetTop + "px";
+  }
+  function foldLabel(n) {
+    return boardView.folded.has(n.path) ? caption("展开分支", "Expand branch") : caption("收起分支", "Fold branch");
+  }
+  function focusNode(n) {
+    const c = boardView.camera;
+    const x = c.x + (n.x + n.width / 2) * c.k, y = c.y + n.y * c.k;
+    if (x < 30 || x > stage.clientWidth - 30 || y < 25 || y > stage.clientHeight - 55) {
+      c.x += stage.clientWidth / 2 - x; c.y += stage.clientHeight / 2 - y;
+      boardView.fit = false;
+      paintCamera();
+    }
+    buttons.get(n.path)?.focus({preventScroll:true});
+  }
+  function activate(n) {
+    boardView.selected = n.path;
+    if (n.kind === "dir") {
+      const before = {x:n.x, y:n.y};
+      if (boardView.folded.has(n.path)) boardView.folded.delete(n.path);
+      else boardView.folded.add(n.path);
+      hideTip(); layout();
+      const c = boardView.camera;
+      c.x += (before.x - n.x) * c.k; c.y += (before.y - n.y) * c.k;
+      boardView.fit = false; paintCamera();
+      if (!touched) focusNode(n);
+    } else if (!isFile && n.kind === "file") {
+      navigate("#" + new URLSearchParams({outline:n.path}));
+    } else showTip(n);
+  }
+  function createNode(n) {
+    const b = el("button", "map-node node-" + n.kind);
+    b.type = "button";
+    b.dataset.path = n.path;
+    b.dataset.kind = n.kind;
+    if (isFile) { b.dataset.symbolKind = n.type; b.dataset.name = n.name; }
+    b.setAttribute("role", "treeitem");
+    b.setAttribute("aria-level", n.depth + 1);
+    b.setAttribute("aria-setsize", n.parent ? n.parent.children.length : 1);
+    b.setAttribute("aria-posinset", n.position || 1);
+    b.style.setProperty("--branch", n.branch);
+    const glyph = isFile ? ({class:"type", function:"routine", method:"routine", attribute:"field", classvar:"field",
+      variable:"field", key:"field", entry:"entry", group:"dir"}[n.type] || "file") : n.kind;
+    b.append(boardIcon(glyph), el("span", "node-name", n.name));
+    if (n.kind === "dir") b.append(el("span", "node-fold"));
+    b.onpointerenter = e => { if (e.pointerType !== "touch" && !pointers.size) showTip(n); };
+    b.onpointerleave = delayedHide;
+    b.onfocus = () => {
+      boardView.selected = n.path;
+      for (const btn of buttons.values()) if (btn.tabIndex === 0) btn.tabIndex = -1;
+      b.tabIndex = 0;
+      if (!touched && !pointers.size) showTip(n);
+    };
+    b.onblur = delayedHide;
+    b.onclick = e => {
+      if (moved && e.detail !== 0) return;
+      if (touched && e.detail !== 0 && (isFile || n.kind !== "file")) showTip(n, true);
+      else activate(n);
+    };
+    b.onkeydown = e => {
+      touched = false;
+      if (tipNode === n && ["PageDown", "PageUp"].includes(e.key) && tip.scrollHeight > tip.clientHeight) {
+        e.preventDefault();
+        tip.scrollBy(0, (e.key === "PageDown" ? 1 : -1) * tip.clientHeight * .8);
+        return;
+      }
+      if (e.key === "Escape" && tipNode) { e.stopPropagation(); hideTip(); return; }
+      if (e.key === "ArrowLeft" && n.kind === "dir" && !boardView.folded.has(n.path)) {
+        e.preventDefault(); activate(n); return;
+      }
+      const i = visible.indexOf(n);
+      const dest = {ArrowLeft:n.parent, ArrowRight:boardView.folded.has(n.path) ? null : n.children[0],
+        ArrowUp:visible[i-1], ArrowDown:visible[i+1], Home:root, End:visible[visible.length-1]}[e.key];
+      if (dest) { e.preventDefault(); focusNode(dest); }
+      else if (e.key === "ArrowRight" && boardView.folded.has(n.path)) { e.preventDefault(); activate(n); }
+    };
+    return b;
+  }
+  function layout() {
+    const widths = [], columns = [0];
+    let y = 0, lastParent = null;
+    visible = [];
+    function place(n, depth) {
+      visible.push(n);
+      n.depth = depth;
+      const folded = boardView.folded.has(n.path);
+      const suffix = folded ? String(n.count).length * 8 : 0;
+      n.width = n.labelWidth + ({root:55, dir:59, file:32}[n.kind]) + suffix;
+      if (n.children.length && !folded) {
+        widths[depth] = Math.max(widths[depth] || 0, n.width);
+        for (const child of n.children) place(child, depth + 1);
+        n.y = (n.children[0].y + n.children[n.children.length-1].y) / 2;
+      } else {
+        if (lastParent && n.parent !== lastParent) y += 10;
+        n.y = y; y += 34; lastParent = n.parent;
+      }
+    }
+    place(root, 0);
+    const gap = stage.clientWidth < 680 ? 49 : 98;
+    widths.forEach((w, i) => {columns[i+1] = columns[i] + w + gap;});
+    bounds = {width:root.width, height:Math.max(38, y - 34 + 38)};
+    for (const n of visible) {
+      n.x = columns[n.depth]; n.y += 19;
+      bounds.width = Math.max(bounds.width, n.x + n.width);
+    }
+    if (!visible.some(n => n.path === boardView.selected)) boardView.selected = "";
+    if (foldControl) {
+      const name = boardView.folded.size ? caption("展开全树", "Expand all") : (isFile ? caption("收起分支", "Fold branches") : caption("折叠目录", "Fold folders"));
+      foldControl.textContent = name; foldControl.title = name; foldControl.setAttribute("aria-label",name);
+    }
+    if (boardView.camera || visible.length <= 500) draw();
+  }
+  function draw() {
+    const c = boardView.camera;
+    const clip = c && visible.length > 500 ? {l:(-c.x-80)/c.k, r:(stage.clientWidth-c.x+80)/c.k,
+      t:(-c.y-60)/c.k, b:(stage.clientHeight-c.y+60)/c.k} : null;
+    const seen = new Set(), seenLines = new Set();
+    for (const n of visible) {
+      if (!clip || (n.x+n.width >= clip.l && n.x <= clip.r && n.y+20 >= clip.t && n.y-20 <= clip.b)) {
+        seen.add(n.path);
+        let b = buttons.get(n.path);
+        if (!b) { b = createNode(n); buttons.set(n.path,b); scene.append(b); }
+        b.tabIndex = boardView.selected === n.path ? 0 : -1;
+        b.style.left = n.x + "px"; b.style.top = n.y + "px"; b.style.width = n.width + "px";
+        if (n.kind === "dir") {
+          const folded = boardView.folded.has(n.path);
+          b.setAttribute("aria-expanded", String(!folded));
+          b.lastChild.textContent = folded ? "+" + n.count : "−";
+          b.lastChild.setAttribute("aria-hidden","true");
+        }
+      }
+      const p = n.parent;
+      if (!p) continue;
+      const x = p.x+p.width, dx = (n.x-x) * .5;
+      if (clip && (x > clip.r || n.x < clip.l || Math.max(p.y,n.y) < clip.t || Math.min(p.y,n.y) > clip.b)) continue;
+      seenLines.add(n.path);
+      let line = lines.get(n.path);
+      if (!line) {
+        line = document.createElementNS(ns, "path");
+        line.dataset.child = n.path; line.dataset.parent = p.path;
+        line.style.setProperty("--branch", n.branch);
+        edges.append(line); lines.set(n.path,line);
+      }
+      line.setAttribute("d", "M "+x+" "+p.y+" C "+(x+dx)+" "+p.y+" "+(n.x-dx)+" "+n.y+" "+n.x+" "+n.y);
+    }
+    for (const [key,b] of buttons) if (!seen.has(key)) { b.remove(); buttons.delete(key); }
+    for (const [key,line] of lines) if (!seenLines.has(key)) { line.remove(); lines.delete(key); }
+  }
+  function paintCamera() {
+    const c = boardView.camera;
+    scene.style.transform = "translate("+c.x+"px,"+c.y+"px) scale("+c.k+")";
+    stage.style.backgroundPosition = c.x + "px " + c.y + "px";
+    scaleText.textContent = Math.round(c.k*100) + "%";
+    zoomIn.disabled = c.k >= 4; zoomOut.disabled = c.k <= minZoom();
+    if (visible.length > 500) draw();
+  }
+  function minZoom() {
+    return Math.min(.15, Math.max(1, stage.clientWidth-20)/bounds.width, Math.max(1,stage.clientHeight-70)/bounds.height);
+  }
+  function fitTree() {
+    hideTip();
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (w < 1 || h < 1) return;
+    const pad = w < 680 ? 14 : 38;
+    const k = Math.min(1.17, Math.max(1,w-2*pad)/bounds.width, Math.max(1,h-82)/bounds.height);
+    const x = Math.max(pad, (w-bounds.width*k)/2);
+    const y = bounds.height*k < h-70 ? (h-46-bounds.height*k)/2 : (h-46)/2-root.y*k;
+    boardView.camera = {x, y, k};
+    boardView.fit = true;
+    paintCamera();
+  }
+  function zoomAt(next, x, y) {
+    const c = boardView.camera;
+    const k = Math.max(minZoom(), Math.min(4, next));
+    c.x = x-(x-c.x)*k/c.k; c.y = y-(y-c.y)*k/c.k; c.k = k;
+    boardView.fit = false; hideTip(); paintCamera();
+  }
+  function zoomCenter(factor) {zoomAt(boardView.camera.k * factor, stage.clientWidth/2, stage.clientHeight/2);}
+  stage.addEventListener("wheel", e => {
+    e.preventDefault();
+    const rect = stage.getBoundingClientRect();
+    const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? stage.clientHeight : 1);
+    zoomAt(boardView.camera.k * Math.exp(-Math.max(-300, Math.min(300,delta))*.002), e.clientX-rect.left, e.clientY-rect.top);
+  }, {passive:false});
+  stage.onpointerdown = e => {
+    if (e.button !== 0) return;
+    touched = e.pointerType === "touch";
+    if (!pointers.size) moved = false;
+    pointers.set(e.pointerId, {x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY});
+    if (!e.target.closest(".map-node") || pointers.size > 1) stage.setPointerCapture(e.pointerId);
+    if (!e.target.closest(".map-node")) hideTip();
+  };
+  stage.onpointermove = e => {
+    const last = pointers.get(e.pointerId);
+    if (!last) return;
+    const other = [...pointers.entries()].find(([id]) => id !== e.pointerId)?.[1];
+    if (!moved && !other && Math.hypot(e.clientX-last.ox,e.clientY-last.oy) < 4) return;
+    moved = true;
+    stage.setPointerCapture(e.pointerId); stage.classList.add("panning");
+    const c = boardView.camera, dx = e.clientX-last.x, dy = e.clientY-last.y;
+    if (other) {
+      const a = Math.hypot(last.x-other.x, last.y-other.y), b = Math.hypot(e.clientX-other.x,e.clientY-other.y);
+      const rect = stage.getBoundingClientRect();
+      if (a && b) zoomAt(c.k*b/a, (last.x+other.x)/2-rect.left,(last.y+other.y)/2-rect.top);
+      c.x += dx/2; c.y += dy/2;
+    } else { c.x += dx; c.y += dy; }
+    last.x = e.clientX; last.y = e.clientY;
+    boardView.fit = false; hideTip(); paintCamera();
+  };
+  function endPointer(e) {
+    pointers.delete(e.pointerId);
+    if (!pointers.size) stage.classList.remove("panning");
+  }
+  stage.onpointerup = stage.onpointercancel = endPointer;
+  stage.onlostpointercapture = e => { if (e.target === stage && !stage.hasPointerCapture(e.pointerId)) endPointer(e); };
+  stage.onpointerleave = e => { if (!stage.hasPointerCapture(e.pointerId)) endPointer(e); };
+  const escape = e => {
+    if (e.key !== "Escape" || !$("ask-panel").classList.contains("hidden")) return;
+    if (tipNode) hideTip();
+
+  };
+  document.addEventListener("keydown", escape);
+  layout();
+  if (!boardView.camera || boardView.fit) fitTree();
+  else paintCamera();
+  if (byPath.has(target) && target) {
+    const n = byPath.get(target);
+    if (hadCamera && buttons.has(n.path)) buttons.get(n.path).focus({preventScroll:true});
+    else focusNode(n);
+    hideTip();
+  }
+  const sizeObserver = new ResizeObserver(() => {
+    const pair = [stage.clientWidth, stage.clientHeight];
+    if (!pair[0] || !pair[1] || (pair[0] === lastSize[0] && pair[1] === lastSize[1])) return;
+    lastSize = pair; hideTip(); layout();
+    if (boardView.fit) fitTree(); else paintCamera();
+  });
+  sizeObserver.observe(stage);
+  leaveBoard = () => {
+    sizeObserver.disconnect(); clearTimeout(hideTimer);
+    document.removeEventListener("keydown", escape);
+    document.querySelector(".board-articles")?.remove();
+    activeBoardSnapshot = () => null;
+    leaveBoard = () => {};
+  };
 }
 
 
@@ -4971,7 +5628,9 @@ function followLocation() {
     return root;
   }
 
-  // Keep build artifacts out of the initial explorer while exposing the learning path.
+  const treePaths = DATA.tree?.length ? DATA.tree : DATA.files.map(file => file.path);
+  const repoTree = buildNested(treePaths);
+  // Expand directories with annotated source in the file explorer.
   const guidedDirs = new Set();
   function parents(path) {
     const parts = path.split("/");
@@ -4985,9 +5644,8 @@ function followLocation() {
   function renderTree() {
     var tree = $("file-tree");
     tree.innerHTML = "";
+    $("overview-btn").setAttribute("aria-current", state.view === "repository" ? "page" : "false");
     $("repo-name").textContent = DATA.repo;
-    var paths = (DATA.tree && DATA.tree.length) ? DATA.tree : DATA.files.map(function (f) { return f.path; });
-    var nested = buildNested(paths);
 
     function walk(node, container, depth) {
       Object.keys(node.dirs).sort().forEach(function (name) {
@@ -5024,6 +5682,9 @@ function followLocation() {
         icon.setAttribute("aria-hidden", "true");
         btn.append(icon, document.createTextNode(base));
         btn.title = p;
+        btn.dataset.path = p;
+        if (state.view === "structure" && params().get("outline") === p) btn.classList.add("active");
+        if (idx === undefined) btn.disabled = true;
         if (f && f.blocks.length) {
           var dot = document.createElement("span");
           dot.className = "ann-dot";
@@ -5034,26 +5695,55 @@ function followLocation() {
         container.appendChild(btn);
       });
     }
-    walk(nested, tree, 0);
+    walk(repoTree, tree, 0);
   }
 
   function tutorialOrigin() {
     if (history.state?.origin) return history.state.origin;
     // A source citation opened in a new tab has the chapter and reference in its URL.
     const q = params();
+    if (q.has("file") && q.get("from") === "tree")
+      return {hash: "#" + new URLSearchParams({node:q.get("file")})};
+    if (q.has("file") && q.has("module"))
+      return {hash: "#" + new URLSearchParams({module:q.get("module")})};
     if (!q.has("file") || !(q.has("chapter") || q.has("ref"))) return null;
     const target = new URLSearchParams();
     if (q.has("chapter")) target.set("chapter", q.get("chapter"));
+    else target.set("book","1");
     if (q.has("ref")) target.set("at", q.get("ref"));
     return {hash: "#" + target.toString()};
   }
 
+  function saveBoardPosition() {
+    const tree = activeBoardSnapshot();
+    if (tree) history.replaceState({...history.state, tree}, "", location.href);
+    return tree;
+  }
+
+  function setNavigation(collapsed, focus = false) {
+    $("expand-label").textContent = caption("展开导航", "Navigation");
+    $("collapse-label").textContent = caption("收起", "Hide");
+    $("sidebar").classList.toggle("collapsed", collapsed);
+    $("sidebar-toggle").classList.toggle("hidden", !collapsed);
+    for (const [id, label] of [["sidebar-toggle", caption("展开导航栏", "Expand navigation")],
+                                ["sidebar-collapse", caption("收起导航栏", "Collapse navigation")]]) {
+      $(id).setAttribute("aria-label", label);
+      $(id).setAttribute("aria-expanded", String(!collapsed));
+      $(id).title = label;
+    }
+    if (focus) {
+      sessionStorage.setItem("mcr.sidebar:" + location.pathname, collapsed ? "collapsed" : "open");
+      $(collapsed ? "sidebar-toggle" : "sidebar-collapse").focus();
+    }
+  }
+
   function navigate(hash, anchor) {
+    const tree = saveBoardPosition();
     const previous = history.state || {};
     const target = new URLSearchParams(hash.slice(1));
     let next = null;
     if (target.has("file")) {
-      let origin = tutorialOrigin();
+      let origin = target.has("module") ? {hash: "#" + new URLSearchParams({module:target.get("module")})} : tutorialOrigin();
       if (anchor?.classList.contains("book-source")) {
         origin = { hash:location.hash || "#overview", ref:target.get("ref"),
           offset:anchor.getBoundingClientRect().top - $("content").getBoundingClientRect().top };
@@ -5063,6 +5753,7 @@ function followLocation() {
     } else if (previous.origin?.hash === hash) {
       next = {resume:previous.origin};
     }
+    if (target.has("outline") && tree && !tree.key) next = {parent:location.hash || "#overview"};
     if (hash !== location.hash) history.pushState(next, "", hash);
     followLocation();
   }
@@ -5073,16 +5764,21 @@ function followLocation() {
     const a = event.target.closest("a[href^='#']");
     if (!a || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
-    navigate(a.hash, a);
+    if (a.id === "structure-back" && history.state?.parent) {
+      saveBoardPosition();
+      history.back();
+    } else navigate(a.hash, a);
   });
 
   function openPath(path) {
     const hash = "#" + new URLSearchParams({file:path});
     navigate(hash);
-    if (matchMedia("(max-width: 900px)").matches) $("sidebar").classList.add("collapsed");
+
   }
 
   function selectFile(i) {
+    leaveBoard();
+    $("app").classList.remove("board-open");
     parents(DATA.files[i].path).forEach(p => delete state.collapsed[p]);
     state.fileIndex = i;
     state.view = "reader";
@@ -5096,100 +5792,33 @@ function followLocation() {
   function showOverview() {
     state.view = "overview";
     $("tutorial-return").classList.add("hidden");
-    renderTree();
     $("reading").classList.add("hidden");
     $("file-note").classList.remove("visible");
     $("overview").classList.remove("hidden");
     $("crumb").textContent = t("overviewCrumb");
     renderOverview();
-    $("content").scrollTop = 0;
+    $("content").scrollTop = history.state?.readingScroll || 0;
   }
 
   function renderOverview() {
     var ov = $("overview");
-    ov.innerHTML = "";
-    if (firstEdition && params().has("chapter")) {
-      renderBook(ov);
-      return;
+    leaveBoard();
+    ov.replaceChildren();
+    ov.classList.remove("whiteboard", "file-board");
+    $("app").classList.remove("board-open");
+    if (params().has("book") || params().has("chapter") || params().has("at") || params().has("section")) {
+      if (firstEdition) renderBook(ov);
+      else if (chapters.length) renderTutorial(ov);
+      if (ov.childElementCount) { renderTree(); return; }
     }
-    var s = DATA.structure || {};
-    var key = state.lang;
-    var dirInfo = s.dirs || {};
-    var fileInfo = s.files || {};
-    var annotated = DATA.files.filter(function (f) { return f.blocks.length; }).length;
-
-    var head = document.createElement("div");
-    head.className = "ov-head";
-    var title = document.createElement("h2");
-    title.textContent = DATA.repo;
-    head.appendChild(title);
-    if (s["repo_" + key]) {
-      var p = document.createElement("p");
-      p.className = "ov-summary";
-      p.innerHTML = renderMarkdownLite(s["repo_" + key]);
-      head.appendChild(p);
-    }
-    var stats = document.createElement("div");
-    stats.className = "ov-stats";
-    stats.textContent = t("annotatedStats").replace("{a}", annotated).replace("{b}", DATA.files.length);
-    head.appendChild(stats);
-    if (firstEdition) renderBook(ov);
-    else { ov.appendChild(head); renderTutorial(ov); }
-
-    var paths = (DATA.tree && DATA.tree.length) ? DATA.tree : DATA.files.map(function (f) { return f.path; });
-    var nested = buildNested(paths);
-    var list = document.createElement("div");
-    list.className = "ov-tree";
-
-    function walk(node, depth) {
-      Object.keys(node.dirs).sort().forEach(function (name) {
-        var d = node.dirs[name];
-        var row = document.createElement("div");
-        row.className = "ov-row ov-dir";
-        row.style.paddingLeft = (depth * 22) + "px";
-        var nm = document.createElement("span");
-        nm.className = "ov-name";
-        nm.textContent = name + "/";
-        row.appendChild(nm);
-        var info = dirInfo[d.path];
-        if (info && info[key]) {
-          var desc = document.createElement("span");
-          desc.className = "ov-desc";
-          desc.innerHTML = renderMarkdownLite(info[key]);
-          row.appendChild(desc);
-        }
-        list.appendChild(row);
-        walk(d, depth + 1);
-      });
-      node.files.forEach(function (p) {
-        var idx = fileIndexByPath[p];
-        var row = document.createElement("div");
-        row.className = "ov-row ov-file" + (idx !== undefined ? " clickable" : "");
-        row.style.paddingLeft = (depth * 22 + 18) + "px";
-        var nm = document.createElement("span");
-        nm.className = "ov-name";
-        nm.textContent = p.split("/").pop();
-        if (idx !== undefined && DATA.files[idx].blocks.length) nm.classList.add("annotated");
-        row.appendChild(nm);
-        var info = fileInfo[p];
-        if (info && info[key]) {
-          var desc = document.createElement("span");
-          desc.className = "ov-desc";
-          desc.innerHTML = renderMarkdownLite(info[key]);
-          row.appendChild(desc);
-        }
-        if (idx !== undefined) {
-          row.title = p;
-          row.onclick = function () { openPath(p); };
-        }
-        list.appendChild(row);
-      });
-    }
-    walk(nested, 0);
-    const index = el("details", "file-index");
-    index.open = !chapters.length;
-    index.append(el("summary", "", caption("目录与文件职责", "Directory and file guide")), list);
-    ov.append(index);
+    const requested = params().get("outline");
+    const filePath = requested && treePaths.includes(requested) ? requested : "";
+    state.view = filePath ? "structure" : "repository";
+    if (filePath) parents(filePath).forEach(p => delete state.collapsed[p]);
+    renderTree();
+    $("app").classList.add("board-open");
+    ov.classList.add("whiteboard");
+    renderArchitecture(ov, filePath);
   }
 
   function renderFile() {
@@ -5197,9 +5826,9 @@ function followLocation() {
     if (!f) { $("reading").innerHTML = ""; return; }
     const back = $("tutorial-return");
     const origin = tutorialOrigin();
-    back.classList.toggle("hidden", !origin);
+    back.classList.toggle("hidden", !origin || !/^(?:#chapter=|#book=)/.test(origin.hash));
     if (origin) back.href = origin.hash;
-    back.textContent = caption("← 返回教程", "← Back to tutorial");
+    back.textContent = caption("← 返回文章", "← Back to article");
     $("crumb").replaceChildren();
     if (chapters.length && params().has("chapter")) {
       $("crumb").append(chapterLink(currentChapter(), currentChapter().title[state.lang]), "  ›  ");
@@ -5269,9 +5898,11 @@ function followLocation() {
           if (explanation.end > n) {
             expCell.append(evidence(f.path, n, explanation.end, "L" + n + "–" + explanation.end));
           }
-          const words = el("span");
-          words.innerHTML = renderMarkdownLite(explanation[key]);
-          expCell.append(words);
+          for (const paragraph of explanation[key].split(/\n\s*\n/)) {
+            const words = el("p", "passage-note");
+            words.innerHTML = renderMarkdownLite(paragraph);
+            expCell.append(words);
+          }
         }
 
         row.appendChild(codeCell);
@@ -5303,6 +5934,7 @@ function followLocation() {
     document.querySelector("#ask-panel .ask-title").textContent = t("askTitle");
     $("ask-input").placeholder = t("placeholder");
     $("overview-label").textContent = t("overview");
+    setNavigation($("sidebar").classList.contains("collapsed"));
     followLocation();
   }
 
@@ -5477,13 +6109,15 @@ function followLocation() {
 
   // ---------- wire up ----------
 
-  $("sidebar-toggle").onclick = function () { $("sidebar").classList.toggle("collapsed"); };
+  $("sidebar-toggle").onclick = () => setNavigation(false, true);
+  $("sidebar-collapse").onclick = () => setNavigation(true, true);
+  window.addEventListener("pagehide", saveBoardPosition);
   $("overview-btn").onclick = function () {
     navigate("#overview");
-    if (matchMedia("(max-width: 900px)").matches) $("sidebar").classList.add("collapsed");
   };
   window.addEventListener("hashchange", followLocation);
   $("lang-toggle").onclick = function () {
+    saveBoardPosition();
     state.lang = state.lang === "zh" ? "en" : "zh";
     applyLang();
   };
@@ -5510,7 +6144,7 @@ function followLocation() {
   });
 
   applyFontSize();
-  if (matchMedia("(max-width: 900px)").matches) $("sidebar").classList.add("collapsed");
+  setNavigation(sessionStorage.getItem("mcr.sidebar:" + location.pathname) === "collapsed");
   state.view = "overview";
   applyLang();
   checkServer();

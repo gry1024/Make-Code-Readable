@@ -26,8 +26,7 @@
       noServer: "当前为离线 HTML，未连接本地服务。\n要使用划词提问，请在项目目录运行：\n\npython -m mcr.serve <repo> --annotations <dir>\n\n并设置环境变量 MCR_API_KEY（OpenAI 兼容接口）。",
       thinking: "正在解读选中代码…", error: "请求失败：",
       sendError: "发送失败，请重试。",
-      overview: "仓库总览", overviewCrumb: "仓库导读",
-      annotatedStats: "{a} / {b} 个源文件附有双语讲解",
+      overview: "仓库架构图", overviewCrumb: "仓库架构",
       noAnnotation: "该文件尚未生成注释，仅展示源代码。"
     },
     en: {
@@ -38,8 +37,7 @@
       noServer: "This is an offline HTML file with no local server attached.\nTo enable code questions, run:\n\npython -m mcr.serve <repo> --annotations <dir>\n\nand set MCR_API_KEY (OpenAI-compatible API).",
       thinking: "Explaining the selection…", error: "Request failed: ",
       sendError: "Failed to send. Please retry.",
-      overview: "Overview", overviewCrumb: "Repository guide",
-      annotatedStats: "{a} of {b} source files have bilingual guides",
+      overview: "Repository map", overviewCrumb: "Repository architecture",
       noAnnotation: "No annotations for this file yet — showing source code only."
     }
   };
@@ -107,6 +105,7 @@
   DATA.files.forEach(function (f, i) { fileIndexByPath[f.path] = i; });
 
   /*__MCR_GUIDE__*/
+  /*__MCR_ARCHITECTURE__*/
 
   function buildNested(paths) {
     var root = { dirs: Object.create(null), files: [] };
@@ -125,7 +124,9 @@
     return root;
   }
 
-  // Keep build artifacts out of the initial explorer while exposing the learning path.
+  const treePaths = DATA.tree?.length ? DATA.tree : DATA.files.map(file => file.path);
+  const repoTree = buildNested(treePaths);
+  // Expand directories with annotated source in the file explorer.
   const guidedDirs = new Set();
   function parents(path) {
     const parts = path.split("/");
@@ -139,9 +140,8 @@
   function renderTree() {
     var tree = $("file-tree");
     tree.innerHTML = "";
+    $("overview-btn").setAttribute("aria-current", state.view === "repository" ? "page" : "false");
     $("repo-name").textContent = DATA.repo;
-    var paths = (DATA.tree && DATA.tree.length) ? DATA.tree : DATA.files.map(function (f) { return f.path; });
-    var nested = buildNested(paths);
 
     function walk(node, container, depth) {
       Object.keys(node.dirs).sort().forEach(function (name) {
@@ -178,6 +178,9 @@
         icon.setAttribute("aria-hidden", "true");
         btn.append(icon, document.createTextNode(base));
         btn.title = p;
+        btn.dataset.path = p;
+        if (state.view === "structure" && params().get("outline") === p) btn.classList.add("active");
+        if (idx === undefined) btn.disabled = true;
         if (f && f.blocks.length) {
           var dot = document.createElement("span");
           dot.className = "ann-dot";
@@ -188,26 +191,55 @@
         container.appendChild(btn);
       });
     }
-    walk(nested, tree, 0);
+    walk(repoTree, tree, 0);
   }
 
   function tutorialOrigin() {
     if (history.state?.origin) return history.state.origin;
     // A source citation opened in a new tab has the chapter and reference in its URL.
     const q = params();
+    if (q.has("file") && q.get("from") === "tree")
+      return {hash: "#" + new URLSearchParams({node:q.get("file")})};
+    if (q.has("file") && q.has("module"))
+      return {hash: "#" + new URLSearchParams({module:q.get("module")})};
     if (!q.has("file") || !(q.has("chapter") || q.has("ref"))) return null;
     const target = new URLSearchParams();
     if (q.has("chapter")) target.set("chapter", q.get("chapter"));
+    else target.set("book","1");
     if (q.has("ref")) target.set("at", q.get("ref"));
     return {hash: "#" + target.toString()};
   }
 
+  function saveBoardPosition() {
+    const tree = activeBoardSnapshot();
+    if (tree) history.replaceState({...history.state, tree}, "", location.href);
+    return tree;
+  }
+
+  function setNavigation(collapsed, focus = false) {
+    $("expand-label").textContent = caption("展开导航", "Navigation");
+    $("collapse-label").textContent = caption("收起", "Hide");
+    $("sidebar").classList.toggle("collapsed", collapsed);
+    $("sidebar-toggle").classList.toggle("hidden", !collapsed);
+    for (const [id, label] of [["sidebar-toggle", caption("展开导航栏", "Expand navigation")],
+                                ["sidebar-collapse", caption("收起导航栏", "Collapse navigation")]]) {
+      $(id).setAttribute("aria-label", label);
+      $(id).setAttribute("aria-expanded", String(!collapsed));
+      $(id).title = label;
+    }
+    if (focus) {
+      sessionStorage.setItem("mcr.sidebar:" + location.pathname, collapsed ? "collapsed" : "open");
+      $(collapsed ? "sidebar-toggle" : "sidebar-collapse").focus();
+    }
+  }
+
   function navigate(hash, anchor) {
+    const tree = saveBoardPosition();
     const previous = history.state || {};
     const target = new URLSearchParams(hash.slice(1));
     let next = null;
     if (target.has("file")) {
-      let origin = tutorialOrigin();
+      let origin = target.has("module") ? {hash: "#" + new URLSearchParams({module:target.get("module")})} : tutorialOrigin();
       if (anchor?.classList.contains("book-source")) {
         origin = { hash:location.hash || "#overview", ref:target.get("ref"),
           offset:anchor.getBoundingClientRect().top - $("content").getBoundingClientRect().top };
@@ -217,6 +249,7 @@
     } else if (previous.origin?.hash === hash) {
       next = {resume:previous.origin};
     }
+    if (target.has("outline") && tree && !tree.key) next = {parent:location.hash || "#overview"};
     if (hash !== location.hash) history.pushState(next, "", hash);
     followLocation();
   }
@@ -227,16 +260,21 @@
     const a = event.target.closest("a[href^='#']");
     if (!a || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
-    navigate(a.hash, a);
+    if (a.id === "structure-back" && history.state?.parent) {
+      saveBoardPosition();
+      history.back();
+    } else navigate(a.hash, a);
   });
 
   function openPath(path) {
     const hash = "#" + new URLSearchParams({file:path});
     navigate(hash);
-    if (matchMedia("(max-width: 900px)").matches) $("sidebar").classList.add("collapsed");
+
   }
 
   function selectFile(i) {
+    leaveBoard();
+    $("app").classList.remove("board-open");
     parents(DATA.files[i].path).forEach(p => delete state.collapsed[p]);
     state.fileIndex = i;
     state.view = "reader";
@@ -250,100 +288,33 @@
   function showOverview() {
     state.view = "overview";
     $("tutorial-return").classList.add("hidden");
-    renderTree();
     $("reading").classList.add("hidden");
     $("file-note").classList.remove("visible");
     $("overview").classList.remove("hidden");
     $("crumb").textContent = t("overviewCrumb");
     renderOverview();
-    $("content").scrollTop = 0;
+    $("content").scrollTop = history.state?.readingScroll || 0;
   }
 
   function renderOverview() {
     var ov = $("overview");
-    ov.innerHTML = "";
-    if (firstEdition && params().has("chapter")) {
-      renderBook(ov);
-      return;
+    leaveBoard();
+    ov.replaceChildren();
+    ov.classList.remove("whiteboard", "file-board");
+    $("app").classList.remove("board-open");
+    if (params().has("book") || params().has("chapter") || params().has("at") || params().has("section")) {
+      if (firstEdition) renderBook(ov);
+      else if (chapters.length) renderTutorial(ov);
+      if (ov.childElementCount) { renderTree(); return; }
     }
-    var s = DATA.structure || {};
-    var key = state.lang;
-    var dirInfo = s.dirs || {};
-    var fileInfo = s.files || {};
-    var annotated = DATA.files.filter(function (f) { return f.blocks.length; }).length;
-
-    var head = document.createElement("div");
-    head.className = "ov-head";
-    var title = document.createElement("h2");
-    title.textContent = DATA.repo;
-    head.appendChild(title);
-    if (s["repo_" + key]) {
-      var p = document.createElement("p");
-      p.className = "ov-summary";
-      p.innerHTML = renderMarkdownLite(s["repo_" + key]);
-      head.appendChild(p);
-    }
-    var stats = document.createElement("div");
-    stats.className = "ov-stats";
-    stats.textContent = t("annotatedStats").replace("{a}", annotated).replace("{b}", DATA.files.length);
-    head.appendChild(stats);
-    if (firstEdition) renderBook(ov);
-    else { ov.appendChild(head); renderTutorial(ov); }
-
-    var paths = (DATA.tree && DATA.tree.length) ? DATA.tree : DATA.files.map(function (f) { return f.path; });
-    var nested = buildNested(paths);
-    var list = document.createElement("div");
-    list.className = "ov-tree";
-
-    function walk(node, depth) {
-      Object.keys(node.dirs).sort().forEach(function (name) {
-        var d = node.dirs[name];
-        var row = document.createElement("div");
-        row.className = "ov-row ov-dir";
-        row.style.paddingLeft = (depth * 22) + "px";
-        var nm = document.createElement("span");
-        nm.className = "ov-name";
-        nm.textContent = name + "/";
-        row.appendChild(nm);
-        var info = dirInfo[d.path];
-        if (info && info[key]) {
-          var desc = document.createElement("span");
-          desc.className = "ov-desc";
-          desc.innerHTML = renderMarkdownLite(info[key]);
-          row.appendChild(desc);
-        }
-        list.appendChild(row);
-        walk(d, depth + 1);
-      });
-      node.files.forEach(function (p) {
-        var idx = fileIndexByPath[p];
-        var row = document.createElement("div");
-        row.className = "ov-row ov-file" + (idx !== undefined ? " clickable" : "");
-        row.style.paddingLeft = (depth * 22 + 18) + "px";
-        var nm = document.createElement("span");
-        nm.className = "ov-name";
-        nm.textContent = p.split("/").pop();
-        if (idx !== undefined && DATA.files[idx].blocks.length) nm.classList.add("annotated");
-        row.appendChild(nm);
-        var info = fileInfo[p];
-        if (info && info[key]) {
-          var desc = document.createElement("span");
-          desc.className = "ov-desc";
-          desc.innerHTML = renderMarkdownLite(info[key]);
-          row.appendChild(desc);
-        }
-        if (idx !== undefined) {
-          row.title = p;
-          row.onclick = function () { openPath(p); };
-        }
-        list.appendChild(row);
-      });
-    }
-    walk(nested, 0);
-    const index = el("details", "file-index");
-    index.open = !chapters.length;
-    index.append(el("summary", "", caption("目录与文件职责", "Directory and file guide")), list);
-    ov.append(index);
+    const requested = params().get("outline");
+    const filePath = requested && treePaths.includes(requested) ? requested : "";
+    state.view = filePath ? "structure" : "repository";
+    if (filePath) parents(filePath).forEach(p => delete state.collapsed[p]);
+    renderTree();
+    $("app").classList.add("board-open");
+    ov.classList.add("whiteboard");
+    renderArchitecture(ov, filePath);
   }
 
   function renderFile() {
@@ -351,9 +322,9 @@
     if (!f) { $("reading").innerHTML = ""; return; }
     const back = $("tutorial-return");
     const origin = tutorialOrigin();
-    back.classList.toggle("hidden", !origin);
+    back.classList.toggle("hidden", !origin || !/^(?:#chapter=|#book=)/.test(origin.hash));
     if (origin) back.href = origin.hash;
-    back.textContent = caption("← 返回教程", "← Back to tutorial");
+    back.textContent = caption("← 返回文章", "← Back to article");
     $("crumb").replaceChildren();
     if (chapters.length && params().has("chapter")) {
       $("crumb").append(chapterLink(currentChapter(), currentChapter().title[state.lang]), "  ›  ");
@@ -423,9 +394,11 @@
           if (explanation.end > n) {
             expCell.append(evidence(f.path, n, explanation.end, "L" + n + "–" + explanation.end));
           }
-          const words = el("span");
-          words.innerHTML = renderMarkdownLite(explanation[key]);
-          expCell.append(words);
+          for (const paragraph of explanation[key].split(/\n\s*\n/)) {
+            const words = el("p", "passage-note");
+            words.innerHTML = renderMarkdownLite(paragraph);
+            expCell.append(words);
+          }
         }
 
         row.appendChild(codeCell);
@@ -457,6 +430,7 @@
     document.querySelector("#ask-panel .ask-title").textContent = t("askTitle");
     $("ask-input").placeholder = t("placeholder");
     $("overview-label").textContent = t("overview");
+    setNavigation($("sidebar").classList.contains("collapsed"));
     followLocation();
   }
 
@@ -631,13 +605,15 @@
 
   // ---------- wire up ----------
 
-  $("sidebar-toggle").onclick = function () { $("sidebar").classList.toggle("collapsed"); };
+  $("sidebar-toggle").onclick = () => setNavigation(false, true);
+  $("sidebar-collapse").onclick = () => setNavigation(true, true);
+  window.addEventListener("pagehide", saveBoardPosition);
   $("overview-btn").onclick = function () {
     navigate("#overview");
-    if (matchMedia("(max-width: 900px)").matches) $("sidebar").classList.add("collapsed");
   };
   window.addEventListener("hashchange", followLocation);
   $("lang-toggle").onclick = function () {
+    saveBoardPosition();
     state.lang = state.lang === "zh" ? "en" : "zh";
     applyLang();
   };
@@ -664,7 +640,7 @@
   });
 
   applyFontSize();
-  if (matchMedia("(max-width: 900px)").matches) $("sidebar").classList.add("collapsed");
+  setNavigation(sessionStorage.getItem("mcr.sidebar:" + location.pathname) === "collapsed");
   state.view = "overview";
   applyLang();
   checkServer();

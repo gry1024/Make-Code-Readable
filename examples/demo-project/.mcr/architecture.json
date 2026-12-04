@@ -1,0 +1,50 @@
+{
+  "summary": {
+    "zh": "仓库包含两套独立工具。Python 在工作线程中调度和重试函数调用。JavaScript 在浏览器里管理 HTTP 请求、输入防抖和串行轮询。",
+    "en": "The repository contains two independent toolsets. Python schedules and retries callables on worker threads. JavaScript manages HTTP requests, debounced events and serial polling in the browser."
+  },
+  "paths": {
+    "frontend.js": {
+      "zh": "为浏览器提供会超时、可重试的 HTTP 客户端。防抖函数合并连续输入，轮询函数等上一次请求结束后再发起下一次。",
+      "en": "Provides a browser HTTP client with a shared timeout and retries. Its debounce helper combines bursts of input, and polling waits for each callback to finish before starting another."
+    },
+    "task_queue.py": {
+      "zh": "把函数调用按到期时间送入队列，由工作线程领取并执行。失败的任务按剩余预算延迟重试，调用方可以等待所有尝试完成。",
+      "en": "Queues function calls by due time for worker threads to execute. Failed calls use their remaining retry budget, and callers can wait for all attempts to finish."
+    }
+  },
+  "modules": [
+    {
+      "id": "schedule",
+      "title": {"zh": "任务和调度队列", "en": "Tasks and scheduling"},
+      "role": {"zh": "把一次函数调用连同参数和重试预算保存为任务，按到期时间和序号排队。", "en": "Captures a callable, arguments and retry budget, then orders entries by deadline and sequence number."},
+      "paths": ["task_queue.py"],
+      "refs": [{"file":"task_queue.py","start":38,"end":44,"zh":"TaskQueue.submit · 生成队列条目","en":"TaskQueue.submit · create a queue entry"}]
+    },
+    {
+      "id": "workers",
+      "title": {"zh": "工作线程", "en": "Worker threads"},
+      "role": {"zh": "领取最早到期的任务，执行函数，安排失败重试并结清本次尝试。", "en": "Take the earliest queued entry, invoke its callable, reschedule eligible failures and account for each attempt."},
+      "paths": ["task_queue.py"],
+      "refs": [{"file":"task_queue.py","start":46,"end":65,"zh":"TaskQueue._run · 执行与重试","en":"TaskQueue._run · execution and retries"}]
+    },
+    {
+      "id": "http",
+      "title": {"zh": "浏览器 HTTP 客户端", "en": "Browser HTTP client"},
+      "role": {"zh": "为一个请求的全部尝试设置共同期限，处理 HTTP 错误、解析失败和退避。", "en": "Uses one deadline for all attempts of a request and handles HTTP errors, parse failures and backoff."},
+      "paths": ["frontend.js"],
+      "refs": [{"file":"frontend.js","start":18,"end":39,"zh":"ApiClient.request · 请求的完整生命周期","en":"ApiClient.request · lifetime of a request"}]
+    },
+    {
+      "id": "events",
+      "title": {"zh": "防抖与轮询", "en": "Debounce and polling"},
+      "role": {"zh": "防抖保留最后一次输入。轮询等当前回调完成并经过间隔后才开始下一轮。", "en": "Debounce retains the latest invocation. Polling waits for the current callback and a full interval before starting another iteration."},
+      "paths": ["frontend.js"],
+      "refs": [{"file":"frontend.js","start":3,"end":9,"zh":"debounce · 延迟最新回调","en":"debounce · defer the latest invocation"},{"file":"frontend.js","start":50,"end":63,"zh":"poll · 调用与停止条件","en":"poll · execution and stop conditions"}]
+    }
+  ],
+  "relations": [
+    {"from":"schedule","to":"workers","zh":"提供到期时间和任务","en":"Supplies due time and task"},
+    {"from":"workers","to":"schedule","zh":"失败后重新提交","en":"Resubmits a failed attempt"}
+  ]
+}

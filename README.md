@@ -1,14 +1,16 @@
 # Make Code Readable
 
-把一个仓库编成可以离线阅读的中英双语教程。首页有完整目录和架构图，每章有独立正文、实例、图解及通往具体实现的源码链接。
+把一个仓库编成可离线打开的中英双语读本。首页是一张文件目录树白板。根在左侧，每条线从真实父目录连到子目录或文件。将鼠标放到任意节点上，小窗会显示它的完整路径和职责，并列出源码中的类、函数、方法或声明及各自的作用和行号。
 
-![Assignment3 阅读页演示，从架构图进入解码器一章，查看源码详解并返回原段落](docs/demo.gif)
+![Terraform 与 Python 示例的目录树，悬停 failure_streak.py 查看它怎样统计连续错误](docs/overview.png)
 
-动图录自 Assignment3 的实际阅读页。它从十章教程的架构图进入解码器一章，打开 `DecoderLayer.forward` 查看右栏详解，再返回刚才读到的段落。
+左侧导航默认展开，顶部的“仓库架构图”打开目录树白板，下方的文件列表打开双栏源码。点击白板上的文件可查看专属的结构图。Python 文件会展开类、方法、类变量、实例属性和脚本入口。点“返回仓库图”可接着浏览原来的分支。用左栏上的箭头可以收起导航，左上角的菜单按钮可再次展开。两张白板都支持平移和缩放。
 
 [下载离线示例](examples/reader.html) · [阅读中文 Markdown 教程](examples/demo-project/.mcr/tutorial/zh/index.md) · [Read the English tutorial](examples/demo-project/.mcr/tutorial/en/index.md)
 
-上方可下载的独立示例用六章跟踪一次延迟发送，先看任务、截止时间、工作线程和重试，再比较浏览器如何管理请求超时、防抖和轮询。点击正文中的文件与方法名可定位到对应源码。点击顶栏的“返回教程”，即可回到刚才读到的那一段。文件树位于左侧。源码右栏默认逐段详解，复杂计算会结合输入、形状或状态的具体变化讲清原因。例如读到任务重试时，可以依次看到谁扣除重试次数、谁把任务放回队列，以及旧任务为什么还要标记完成。共同完成一步的代码合并解释，普通导入和语法边界留白。
+离线示例包含两个顶层源码文件。从左侧文件列表打开 `task_queue.py`，右栏解释工作线程怎样安排失败重试，以及旧条目和新条目怎样影响 `join()`。专题文章可从白板右上角进入。
+
+![源码和默认展开的逐段双语讲解](docs/screenshot.png)
 
 
 ## 使用 Skill
@@ -18,17 +20,17 @@
 从工具根目录手动运行时，可以使用以下命令。
 
 ```sh
-python -m pip install -r requirements-tutorial.txt
 python -m mcr.scan <repo>
-python -m mcr.pocketflow <repo> --max-concepts 10
-# 按提示撰写对应的 .answer.md，重运行至流程完成
-# 根据 SKILL.md 生成 <repo>/.mcr/annotations 下的文件导读
+python -m mcr.architecture <repo>
+# Agent 核对源码，按提示填写 .answer.md，再运行同一命令
+python -m mcr.annotate <repo>
+# Agent 对照带行号的源码补写双语详解，重复运行直到所有文件完成
 python -m mcr.schema <repo>/.mcr/annotations <repo>
 python -m mcr.review_notes <repo>
 python -m mcr.build <repo> --annotations <repo>/.mcr/annotations --out <repo>/reader.html
 ```
 
-`mcr.pocketflow` 依次运行源码收集、抽象提取、关系分析、章节排序、逐章写作和全书合并。每个写作节点将提示交给当前 Agent，回复按提示内容缓存，另一个语言版本沿用同一目录。由上游工具生成的书可以直接放到 `.mcr/tutorial/zh/` 或 `en/`，保留其中的 `index.md` 和各章 Markdown 文件。仅构建和离线阅读使用内嵌资源及 Python 标准库。
+根节点简介和逐路径的双语职责存放于 [architecture.json 示例](examples/demo-project/.mcr/architecture.json)。缺少该文件的仓库也可直接运行 `python -m mcr.build <repo> --out reader.html`，从实际目录和文件开始浏览。生成专题文章时，安装 `requirements-tutorial.txt` 并运行 `python -m mcr.pocketflow <repo>`。既有书稿可放在 `.mcr/tutorial/zh/` 或 `en/`。构建和离线阅读使用内嵌资源及 Python 标准库。
 
 ## 致谢与许可
 

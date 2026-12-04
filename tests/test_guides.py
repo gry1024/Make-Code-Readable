@@ -27,6 +27,68 @@ class GuideTests(unittest.TestCase):
                 with self.subTest(bad=bad):
                     self.assertTrue(validate(bad))
 
+    def test_hover_index_uses_documented_definitions_and_source_evidence(self):
+        sources = [dict(path="format.ts", language="typescript", blocks=[], code=(
+            "/** Normalize text for lookup. */\nexport function normalize(s: string) { return s.trim(); }\n"
+            "/*\nexport function pretend() {}\n*/\nexport class Formatter {\n"
+            "  // Apply the lookup format to one name.\n  format(name: string) { return normalize(name); }\n}\n"
+            "export const uppercase = (v: string) => v.toUpperCase();\n")),
+            dict(path="calc.py", language="python", blocks=[], code=(
+                "def double(x):\n    return x * 2\n\nclass Counter:\n"
+                "    def read(self):\n        \"\"\"Return the saved count.\"\"\"\n        return self.n\n"))]
+        prepare_guides(sources, {})
+        self.assertEqual([(s["name"], s["kind"]) for s in sources[0]["symbols"]],
+                         [("normalize", "function"), ("Formatter", "class"),
+                          ("Formatter.format", "method"), ("uppercase", "function")])
+        self.assertIn("Normalize text", sources[0]["symbols"][0]["en"])
+        self.assertIn("Apply the lookup", sources[0]["symbols"][2]["en"])
+        self.assertIn("x * 2", sources[1]["symbols"][0]["zh"])
+        self.assertEqual(sources[1]["symbols"][2]["en"], "Return the saved count.")
+
+    def test_python_file_structure_keeps_scope_and_entry(self):
+        code = """from dataclasses import dataclass
+from typing import ClassVar
+VERSION = 1
+@dataclass
+class Client:
+    timeout: int = 10
+    hits: ClassVar[int] = 0
+    def send(this, payload):
+        if payload:
+            this.last = payload
+        def helper():
+            self.fake = 1
+        this.last = None
+    @staticmethod
+    def static(other):
+        other.external = 2
+def main():
+    local = Client()
+if __name__ == "__main__":
+    main()
+"""
+        file = dict(path="cli.py", language="python", code=code, blocks=[])
+        prepare_guides([file], {})
+        roots = {n["name"]: n for n in file["outline"]}
+        self.assertEqual({k:v["kind"] for k,v in roots.items()}, {
+            'if __name__ == "__main__"':"entry", "Client":"class", "main":"function", "VERSION":"variable"})
+        self.assertEqual(roots['if __name__ == "__main__"']["children"][0]["name"], "main()")
+        members = roots["Client"]["children"]
+        self.assertEqual([(n["name"], n["kind"]) for n in members], [
+            ("timeout","attribute"), ("hits","classvar"), ("send","method"), ("last","attribute"), ("static","method")])
+        self.assertEqual(members[2]["children"][0]["name"], "helper")
+        self.assertEqual(code.splitlines()[members[3]["start"] - 1].strip(), "this.last = payload")
+        self.assertEqual(roots["main"]["children"], [])
+
+    def test_file_structure_handles_declarative_and_document_files(self):
+        files = [dict(path="settings.json", language="json", code='{"app":{"port":80}}', blocks=[]),
+                 dict(path="cfg.yaml", language="yaml", code="app:\n  title: |\n    literal: text\n  port: 80", blocks=[]),
+                 dict(path="README.md", language="markdown", code="# Usage\n```sh\n# hidden\n```\n## Install", blocks=[])]
+        prepare_guides(files, {})
+        self.assertEqual([n["name"] for n in files[0]["outline"][0]["children"]], ["port"])
+        self.assertEqual([n["name"] for n in files[1]["outline"][0]["children"]], ["title","port"])
+        self.assertEqual(files[2]["outline"][0]["children"][0]["name"], "Install")
+
     def test_link_validation_and_symbol_overlay(self):
         file = dict(path="module.py", language="python", blocks=[],
                     code="class A:\n    async def run(self):\n        pass\n",

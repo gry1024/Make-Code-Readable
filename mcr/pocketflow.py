@@ -4,31 +4,16 @@ python -m mcr.pocketflow REPO [--max-concepts N] [--source-url URL]
 On a pending prompt, write its sibling .answer.md and repeat the command.
 """
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
+from .authoring import AwaitingAnswer, responder
 from .scan import scan
 
 
-class AwaitingAnswer(Exception):
-    pass
-
-
-def responder(folder, stage):
-    def respond(prompt):
-        digest = hashlib.sha256(prompt.encode()).hexdigest()[:20]
-        path = folder / f"{stage}-{digest}.prompt.md"
-        answer = path.with_suffix("").with_suffix(".answer.md")
-        if answer.exists():
-            return answer.read_text(encoding="utf8")
-        folder.mkdir(parents=True, exist_ok=True)
-        path.write_text(prompt, encoding="utf8")
-        raise AwaitingAnswer(f"Read {path}\nWrite {answer} and rerun.")
-    return respond
-
-
 def generate(repo, max_concepts, url):
+    from .architecture import author_map
+    author_map(repo)
     from pocketflow import Flow, Node
     from .pocketflow_nodes import (
         IdentifyAbstractions, AnalyzeRelationships, OrderChapters,

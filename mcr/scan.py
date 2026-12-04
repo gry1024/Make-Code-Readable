@@ -9,8 +9,10 @@ Usage:
 """
 
 import argparse
+import codecs
 import json
 import os
+import subprocess
 import sys
 
 SKIP_DIRS = {
@@ -21,6 +23,11 @@ SKIP_DIRS = {
 SKIP_FILES = {
     "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "cargo.lock",
     "poetry.lock", "composer.lock", "gemfile.lock", "uv.lock",
+}
+ASSET_EXT = {
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".mp3", ".mp4",
+    ".zip", ".gz", ".xz", ".7z", ".docx", ".pptx", ".xlsx", ".woff", ".woff2",
+    ".npy", ".npz", ".pt", ".pth", ".safetensors", ".parquet", ".sqlite", ".bin",
 }
 SOURCE_EXT = {
     ".py", ".js", ".jsx", ".mjs", ".ts", ".tsx", ".go", ".rs", ".java",
@@ -35,13 +42,64 @@ ENTRY_NAMES = {
 MAX_LINES = 2000
 
 
-def is_source_file(name: str) -> bool:
+def is_source_file(name: str, sample=None) -> bool:
     lower = name.lower()
-    if lower in SKIP_FILES or lower.endswith((".min.js", ".min.css", ".pb.go")):
+    if (lower in SKIP_FILES or lower == ".env" or lower.startswith(".env.")
+            or lower.endswith((".min.js", ".min.css", ".pb.go", ".pem", ".key"))
+            or lower in {"id_rsa", "id_ed25519", ".npmrc", ".netrc", ".pypirc"}):
         return False
     if lower == "dockerfile" or lower == "makefile":
         return True
-    return os.path.splitext(lower)[1] in SOURCE_EXT
+    if os.path.splitext(lower)[1] in SOURCE_EXT:
+        return True
+    if sample is None:
+        return False
+    # Unknown languages and declarative files remain readable as plain text.
+    try:
+        codecs.getincrementaldecoder("utf-8-sig")().decode(sample, final=False)
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
+def repository_entries(repo, exclude=()):
+    """Yield repository-relative paths and whether to include their text as source."""
+    repo = os.path.abspath(repo)
+    excluded = {os.path.abspath(path) for path in exclude}
+    ignored = (SKIP_DIRS - {"bin"}) | {".hg", ".svn", ".terraform", ".mypy_cache", ".ruff_cache", ".work"}
+    names = None
+    if os.path.exists(os.path.join(repo, ".git")):
+        try:
+            args = ["git", "-C", repo, "ls-files", "-coz", "--exclude-standard"]
+            args.extend("--exclude=" + name + "/" for name in sorted(ignored))
+            listing = subprocess.run(args,
+                                     capture_output=True, check=True)
+            names = (os.fsdecode(name) for name in listing.stdout.split(b"\0") if name)
+        except (OSError, subprocess.CalledProcessError):
+            pass
+    if names is None:
+        def walk():
+            for directory, dirs, files in os.walk(repo):
+                dirs[:] = sorted(d for d in dirs if d not in ignored)
+                for name in sorted(files):
+                    yield os.path.relpath(os.path.join(directory, name), repo).replace(os.sep, "/")
+        names = walk()
+    for rel in names:
+        full = os.path.join(repo, rel)
+        if rel.startswith(".mcr/") or os.path.abspath(full) in excluded or not os.path.isfile(full):
+            continue
+        if os.path.islink(full) or os.path.splitext(rel)[1].lower() in ASSET_EXT:
+            yield rel, full, False
+            continue
+        try:
+            with open(full, "rb") as stream:
+                sample = stream.read(4096)
+        except OSError:
+            continue
+        if rel.lower().endswith(".html") and b"Make Code Readable</title>" in sample and b"--code-font-size" in sample:
+            continue
+        text = not any(byte < 9 or 13 < byte < 32 for byte in sample)
+        yield rel, full, text and is_source_file(os.path.basename(rel), sample)
 
 
 def count_lines(path: str) -> int:
@@ -77,25 +135,17 @@ def scan(repo: str, batch_files: int, batch_lines: int):
             break
 
     entries, oversized = [], []
-    for root, dirs, files in os.walk(repo):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")]
-        for name in files:
-            if not is_source_file(name):
-                continue
-            full = os.path.join(root, name)
-            rel = os.path.relpath(full, repo).replace(os.sep, "/")
-            n = count_lines(full)
-            if n < 0:
-                continue
-            if n > MAX_LINES:
-                oversized.append({"path": rel, "lines": n})
-                continue
-            entries.append({
-                "path": rel,
-                "lines": n,
-                "priority": priority(rel, readme_text),
-                "status": "pending",
-            })
+    for rel, full, readable in repository_entries(repo):
+        if not readable:
+            continue
+        n = count_lines(full)
+        if n < 0:
+            continue
+        if n > MAX_LINES:
+            oversized.append({"path": rel, "lines": n})
+            continue
+        entries.append({"path": rel, "lines": n, "priority": priority(rel, readme_text),
+                        "status": "pending"})
 
     entries.sort(key=lambda e: (-e["priority"], e["lines"], e["path"]))
     batches, cur, cur_lines = [], [], 0

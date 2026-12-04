@@ -22,6 +22,8 @@ function chapterLink(chapter, label, cls) {
 }
 function evidence(file, start, end, label) {
   const target = {file, start, end};
+  if (params().get("from") === "tree") target.from = "tree";
+  if (params().has("module")) target.module = params().get("module");
   if (chapters.length && params().has("chapter")) target.chapter = currentChapter().id;
   return link(target, label, "source-link");
 }
@@ -32,8 +34,8 @@ function renderTutorial(container) {
   const lang = state.lang;
   const guide = el("section", "guide");
   const map = el("nav", "map");
-  map.setAttribute("aria-label", caption("架构图", "Architecture map"));
-  map.append(el("h3", "", caption("架构图", "Architecture map")));
+  map.setAttribute("aria-label", caption("专题文章", "Articles"));
+  map.append(el("h3", "", caption("专题文章", "Articles")));
   // Each row is a concept. Arcs use separate lanes so branches and feedback
   // can reach their actual targets without implying a linear runtime pipeline.
   const graph = el("div", "graph");
@@ -60,7 +62,7 @@ function renderTutorial(container) {
   });
   chapters.forEach(ch => {
     const node = chapterLink(ch, ch.title[lang], "concept");
-    if (ch === selected) node.setAttribute("aria-current", "step");
+    if (ch === selected) node.setAttribute("aria-current", "page");
     graph.append(node);
   });
   map.append(graph);
@@ -83,10 +85,6 @@ function renderTutorial(container) {
     relations.append(chapterLink(other, (outgoing ? "→ " : "← ") + other.title[lang] + " · " + edge[lang]));
   }
   lesson.append(relations);
-  const i = chapters.indexOf(selected), steps = el("div", "steps");
-  if (i) steps.append(chapterLink(chapters[i-1], caption("‹ 上一章", "‹ Previous")));
-  if (i+1 < chapters.length) steps.append(chapterLink(chapters[i+1], caption("下一章 ›", "Next ›")));
-  lesson.append(steps);
   guide.append(map, lesson);
   container.append(guide);
 }
@@ -127,7 +125,7 @@ function renderFileIntro(file, note) {
   if (file.symbols.length) {
     const outline = el("details", "outline");
     outline.open = true;
-    outline.append(el("summary", "", caption("类与函数", "Classes and functions")));
+    outline.append(el("summary", "", caption("文件内索引", "Source outline")));
     file.symbols.forEach(sym => {
       const a = evidence(file.path, sym.start, sym.end, sym.name);
       if (sym.name.includes(".")) a.classList.add("method");
@@ -141,15 +139,16 @@ function renderFileIntro(file, note) {
 
 function followLocation() {
   const q = params();
-  const idx = fileIndexByPath[q.get("file")];
+  const idx = q.has("file") ? fileIndexByPath[q.get("file")] : undefined;
   if (idx === undefined) { showOverview(); return; }
   selectFile(idx);
   const start = Number(q.get("start")), end = Number(q.get("end"));
   const first = $("reading").querySelector('.row[data-line="' + start + '"]');
-  if (!first) return;
+  if (!first) { $("content").scrollTop = history.state?.readingScroll || 0; return; }
   for (const row of $("reading").querySelectorAll(".row")) {
     const n = Number(row.dataset.line);
     if (n >= start && n <= end) row.classList.add("target-line");
   }
-  first.scrollIntoView({block:"center"});
+  if (history.state?.readingScroll != null) $("content").scrollTop = history.state.readingScroll;
+  else first.scrollIntoView({block:"center"});
 }

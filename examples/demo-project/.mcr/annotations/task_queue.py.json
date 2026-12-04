@@ -64,14 +64,14 @@
         {
           "n": 10,
           "end": 14,
-          "zh": "Task 保存的是尚未运行的函数及其参数。每个实例单独建立 kwargs 字典，所以为下一次尝试准备参数时不会意外改到另一项任务。",
-          "en": "Task captures a callable and arguments before execution. Each instance owns its kwargs dictionary so preparing a retry cannot accidentally change another task."
+          "zh": "Task 保存的是尚未运行的函数及其参数。每个实例单独建立 kwargs 字典，所以为下一次尝试准备参数时不会意外改到另一项任务。\n\n例如提交 `send(\"A\", urgent=True)` 时，任务保存 `send`、元组 `(\"A\",)` 和字典 `{\"urgent\": True}`。工作线程以后用 `*args`、`**kwargs` 还原调用。保存的是对象引用，等待期间对可变参数的修改会影响执行时看到的值。",
+          "en": "Task captures a callable and arguments before execution. Each instance owns its kwargs dictionary so preparing a retry cannot accidentally change another task.\n\nSubmitting `send(\"A\", urgent=True)` stores `send`, the tuple `(\"A\",)`, and the dictionary `{\"urgent\": True}`. The worker later unpacks them with `*args` and `**kwargs`. These are object references, so a mutable argument can change while the job waits."
         },
         {
           "n": 15,
           "end": 16,
-          "zh": "默认可重试 2 次，另加首次尝试最多运行 3 次。delay 是本次入队等待的秒数，下一次重试会重新计算。",
-          "en": "Two retries allow up to three attempts including the initial run. delay belongs to this queue entry and is recalculated on resubmission."
+          "zh": "默认可重试 2 次，另加首次尝试最多运行 3 次。delay 是本次入队等待的秒数，下一次重试会重新计算。\n\n`retries_left` 统计失败后还能新建多少个条目。传入 0 仍然会执行第一次调用。工作线程判断何时执行时读取队列条目的绝对截止时间，`Task.delay` 只是这次提交携带的相对时长。",
+          "en": "Two retries allow up to three attempts including the initial run. delay belongs to this queue entry and is recalculated on resubmission.\n\n`retries_left` counts the replacement entries that may still be created after a failure. A budget of zero still allows the initial call. Workers read the absolute deadline from the queue tuple to decide when to run. The task's `delay` field contains the relative delay supplied for this submission."
         }
       ]
     },
@@ -84,26 +84,26 @@
         {
           "n": 19,
           "end": 25,
-          "zh": "这组后台线程共享同一个进程。若函数做完一部分外部写入才抛异常，自动重试会再次调用它，调用方需要考虑重复执行的结果。",
-          "en": "Workers share one process. If a task performs part of an external write before raising, retry invokes it again, so callers need to account for repeated effects."
+          "zh": "这组后台线程共享同一个进程。若函数做完一部分外部写入才抛异常，自动重试会再次调用它，调用方需要考虑重复执行的结果。\n\n例如函数向文件追加一行后抛错，下一次尝试将从函数入口再执行，已经写入的那一行会保留。任务和工作线程都在内存中，进程退出后队列里的条目也随之消失。",
+          "en": "Workers share one process. If a task performs part of an external write before raising, retry invokes it again, so callers need to account for repeated effects.\n\nIf a callable appends a line and then raises, the retry enters the function again with the previous line still on disk. Tasks and workers live in the process. Exiting the process discards entries still in the queue."
         },
         {
           "n": 27,
           "end": 29,
-          "zh": "所有 worker 从同一个优先队列取件，按最早到期时间选条目。另存线程句柄，关闭时才能等候具体线程。",
-          "en": "All workers take items from one deadline-ordered queue. Keep their handles so shutdown can later wait on the actual threads."
+          "zh": "所有 worker 从同一个优先队列取件，按最早到期时间选条目。另存线程句柄，关闭时才能等候具体线程。\n\n优先队列比较条目的第一个元素。若两个截止时间分别为 12 和 15，下一次领取会先取 12。一个条目被某线程取走后就由该线程持有，稍后新入队的更早任务需要等待有线程再次取件。",
+          "en": "All workers take items from one deadline-ordered queue. Keep their handles so shutdown can later wait on the actual threads.\n\nThe queue compares the first field of each entry. Deadlines of 12 and 15 make the entry at 12 the next to be taken. Once a worker takes an entry it owns it, so an earlier deadline submitted afterwards must wait for a worker to take another entry."
         },
         {
           "n": 30,
           "end": 32,
-          "zh": "递增序号为相同到期时间打破平局，锁保护领号这一步。停止事件是共享状态，线程不用各自维护退出通知。",
-          "en": "A locked sequence counter breaks deadline ties. One shared event communicates shutdown to all workers."
+          "zh": "递增序号为相同到期时间打破平局，锁保护领号这一步。停止事件是共享状态，线程不用各自维护退出通知。\n\n这里有两种并发协作。`_lock` 把计数器的读取和修改放在同一临界区。`_stopped` 保留停止状态，还能唤醒在事件上等待的线程。实际队列的并发读写由 `PriorityQueue` 自己管理。",
+          "en": "A locked sequence counter breaks deadline ties. One shared event communicates shutdown to all workers.\n\nTwo separate mechanisms coordinate the workers. `_lock` keeps reading and updating the sequence counter in one critical section. `_stopped` both stores the stop request and wakes threads waiting on the event. `PriorityQueue` handles concurrent queue reads and writes itself."
         },
         {
           "n": 33,
           "end": 36,
-          "zh": "每个线程从同一个 _run 开始；daemon 线程不会阻止进程退出，所以需要排空任务时应该在关闭前调用 join。",
-          "en": "Start each daemon at the same _run loop. Daemons do not keep the process alive, so callers needing all work completed use join before shutdown."
+          "zh": "每个线程从同一个 _run 开始；daemon 线程不会阻止进程退出，所以需要排空任务时应该在关闭前调用 join。\n\n构造器在返回前就启动这些线程。即使还没有任何提交，线程也可进入 `_queue.get` 等待。`_workers` 保存的是已经启动的线程对象，`shutdown` 最后逐个等候它们。",
+          "en": "Start each daemon at the same _run loop. Daemons do not keep the process alive, so callers needing all work completed use join before shutdown.\n\nThe constructor starts the threads before returning. Even before the first submission, a worker can already be waiting in `_queue.get`. `_workers` retains the live thread objects that `shutdown` later joins."
         }
       ]
     },
@@ -116,26 +116,26 @@
         {
           "n": 38,
           "end": 39,
-          "zh": "submit 接收函数而不立即调用它。调用者可继续工作，真正的执行发生在另一个线程达到到期时间之后。",
-          "en": "submit accepts a function without calling it. The caller can continue while a worker eventually runs the scheduled call."
+          "zh": "submit 接收函数而不立即调用它。调用者可继续工作，真正的执行发生在另一个线程达到到期时间之后。\n\n比如 `submit(send, \"A\", delay=2)` 返回后，调用者立即可以提交 B。执行结果没有交回 `submit` 的通道，`join()` 提供的是等待整队完成的能力。",
+          "en": "submit accepts a function without calling it. The caller can continue while a worker eventually runs the scheduled call.\n\nAfter `submit(send, \"A\", delay=2)` returns, the producer can immediately submit B. The return from `submit` does not carry the callable's result. `join()` is the mechanism for waiting for all queue work."
         },
         {
           "n": 40,
           "end": 42,
-          "zh": "锁只覆盖取唯一序号。例如两个线程同时提交并得到相同截止时间，两个不同序号仍让条目可以稳定排序。",
-          "en": "Lock only the allocation of unique IDs. Two simultaneous submissions with identical deadlines still have distinct sortable tie-breakers."
+          "zh": "锁只覆盖取唯一序号。例如两个线程同时提交并得到相同截止时间，两个不同序号仍让条目可以稳定排序。\n\n假设截止时间相同，序号 7 排在 8 前面。锁释放后再构造任务和执行 `put`，这些动作不会占用领号的锁。若两个截止时间不同，排序仍先看时间。",
+          "en": "Lock only the allocation of unique IDs. Two simultaneous submissions with identical deadlines still have distinct sortable tie-breakers.\n\nFor equal deadlines, sequence 7 sorts before 8. Task construction and `put` happen after the sequence lock is released. When deadlines differ, the deadline still determines the order."
         },
         {
           "n": 43,
           "end": 43,
-          "zh": "把函数和两类实参连同剩余预算封装成一个 Task，worker 领取后可以复原同一次调用。",
-          "en": "Package the callable, positional and keyword arguments and remaining budget as one Task for the worker to replay."
+          "zh": "把函数和两类实参连同剩余预算封装成一个 Task，worker 领取后可以复原同一次调用。\n\n这里没有复制参数对象。`args` 和 `kwargs` 连同函数引用交给工作线程；再次入队时会重新封装成另一项任务，预算值则来自已经扣减的旧任务。",
+          "en": "Package the callable, positional and keyword arguments and remaining budget as one Task for the worker to replay.\n\nArgument objects are not copied. The function and its arguments travel to the worker together. A retry wraps them in a fresh task and copies the reduced budget from the previous task."
         },
         {
           "n": 44,
           "end": 44,
-          "zh": "入队键按单调时钟的到期时间、序号排序。系统墙钟回拨不会改变等待长度，时间相等时也不用比较 Task 对象。",
-          "en": "Order entries by monotonic deadline and sequence. Wall-clock jumps do not affect the wait, and ties never require comparing Task objects."
+          "zh": "入队键按单调时钟的到期时间、序号排序。系统墙钟回拨不会改变等待长度，时间相等时也不用比较 Task 对象。\n\n例如当前单调时间是 100，延迟 3 秒，放入队列的首字段就是 103。工作线程之后用 103 减去领取时的单调时间，得到它实际还要等多久。",
+          "en": "Order entries by monotonic deadline and sequence. Wall-clock jumps do not affect the wait, and ties never require comparing Task objects.\n\nWith a monotonic time of 100 and a three-second delay, the queue key starts with 103. The worker subtracts its own current monotonic time from 103 to calculate how much waiting remains."
         }
       ]
     },
@@ -148,44 +148,44 @@
         {
           "n": 46,
           "end": 47,
-          "zh": "工作循环先查停止事件，已请求退出时不再领取新条目。这个检查位于循环顶部，所以已领到的任务可能仍会完成。",
-          "en": "Check for shutdown before claiming more work. The check sits at the top of the loop, so an already claimed task can still run."
+          "zh": "工作循环先查停止事件，已请求退出时不再领取新条目。这个检查位于循环顶部，所以已领到的任务可能仍会完成。\n\n这条判断约束的是下一次取件。`shutdown` 发生时，正在调用用户函数的线程会先跑完这一轮，再在循环顶部读到停止状态。",
+          "en": "Check for shutdown before claiming more work. The check sits at the top of the loop, so an already claimed task can still run.\n\nThe check governs the next dequeue. A worker already calling user code when `shutdown` is requested completes that iteration and observes the stop state at the top of the loop."
         },
         {
           "n": 48,
           "end": 51,
-          "zh": "空队列最多等 0.2 秒。超时异常表示暂时无任务，回到循环检查退出信号，而不是让后台线程死亡。",
-          "en": "An empty queue blocks for at most 0.2 seconds. A timeout loops back to check shutdown instead of terminating the worker."
+          "zh": "空队列最多等 0.2 秒。超时异常表示暂时无任务，回到循环检查退出信号，而不是让后台线程死亡。\n\n`get` 成功时会把条目移出待领取队列，但未完成计数仍然保留，直到 `finally` 调用 `task_done()`。超时则没有领到条目，因此直接继续也无需结清计数。",
+          "en": "An empty queue blocks for at most 0.2 seconds. A timeout loops back to check shutdown instead of terminating the worker.\n\nA successful `get` removes an entry from the pending queue but leaves its unfinished count outstanding until `task_done()` in `finally`. A timeout acquires no entry, so the worker can retry the loop without decrementing a counter."
         },
         {
           "n": 52,
           "end": 54,
-          "zh": "已领任务的截止时间减去当前时刻就是剩余等待。若任务已过期，直接执行；否则等待到期或被停止事件提前唤醒。",
-          "en": "Subtract now from the claimed deadline. Overdue jobs run immediately; future jobs wait for their deadline or an earlier stop signal."
+          "zh": "已领任务的截止时间减去当前时刻就是剩余等待。若任务已过期，直接执行；否则等待到期或被停止事件提前唤醒。\n\n若 `run_at=103`、现在为 101，线程在事件上最多等待 2 秒。此时任务已从队列取出，一个新到的紧急任务无法抢占它。若停止事件提前到达，这段代码会在下一行继续执行。",
+          "en": "Subtract now from the claimed deadline. Overdue jobs run immediately; future jobs wait for their deadline or an earlier stop signal.\n\nWith `run_at=103` and the clock at 101, the worker waits on the event for up to two seconds. It has already removed the entry, so a newly submitted urgent job cannot preempt it. A stop event can wake this worker early and execution then continues below."
         },
         {
           "n": 55,
           "end": 58,
-          "zh": "唤醒后按保存的参数执行函数，这里没有再次检查停止标志。若函数抛异常，先打印原始堆栈，再决定是否重试。",
-          "en": "Invoke the saved arguments after waking without checking stop again at this point. Log the original traceback on failure before considering a retry."
+          "zh": "唤醒后按保存的参数执行函数，这里没有再次检查停止标志。若函数抛异常，先打印原始堆栈，再决定是否重试。\n\n`task.fn(*task.args, **task.kwargs)` 在当前工作线程调用原函数。普通异常进入重试判断，正常返回则直接进入 `finally`。返回值没有写回队列，队列负责调度与完成计数。",
+          "en": "Invoke the saved arguments after waking without checking stop again at this point. Log the original traceback on failure before considering a retry.\n\n`task.fn(*task.args, **task.kwargs)` invokes the original function on this worker. An ordinary exception enters the retry decision. A normal return goes straight to `finally`. The result is not stored in the queue, whose role is scheduling and completion accounting."
         },
         {
           "n": 59,
           "end": 61,
-          "zh": "仍有预算才重试。默认预算从 2 减到 1 后等待 4 秒，第二次失败减到 0 后等待 8 秒，下一次失败就不再提交。",
-          "en": "With a default budget of two, decrement to one and wait four seconds, then to zero and wait eight seconds. A subsequent failure cannot resubmit."
+          "zh": "仍有预算才重试。默认预算从 2 减到 1 后等待 4 秒，第二次失败减到 0 后等待 8 秒，下一次失败就不再提交。\n\n指数用扣减后的 `retries_left` 计算。传入 `retries=1` 时，第一次失败会从 1 减到 0，于是等待 8 秒。默认的 4 秒只是初始预算为 2 时的首个结果。",
+          "en": "With a default budget of two, decrement to one and wait four seconds, then to zero and wait eight seconds. A subsequent failure cannot resubmit.\n\nThe exponent uses the budget after decrementing it. With an initial `retries=1`, the first failure takes the budget from one to zero and schedules an eight-second delay. Four seconds is the first delay for the default initial budget of two."
         },
         {
           "n": 62,
           "end": 63,
-          "zh": "将原函数和参数连同剩余预算重新提交。新条目获得新的到期时间和序号，所以等待中的重试不会占用当前运行栈。",
-          "en": "Resubmit the same callable and arguments with the reduced budget. A new deadline and queue entry represent the pending retry outside the current call stack."
+          "zh": "将原函数和参数连同剩余预算重新提交。新条目获得新的到期时间和序号，所以等待中的重试不会占用当前运行栈。\n\n重试是一笔新的 `put`。它可以由另一条工作线程执行。排队时间从重新提交这一刻算起，所以旧条目此前花费的执行时间不会抵扣这次退避。",
+          "en": "Resubmit the same callable and arguments with the reduced budget. A new deadline and queue entry represent the pending retry outside the current call stack.\n\nA retry performs a new `put` and may be executed by a different worker. Its deadline is measured from resubmission, so time already spent executing the old entry does not reduce this backoff."
         },
         {
           "n": 64,
           "end": 65,
-          "zh": "无论成功、放弃还是已经安排重试，都要结清刚领取的旧条目。漏掉这一项会使 join 一直等待尚未归零的计数。",
-          "en": "Always account for the claimed entry, whether it succeeded, exhausted its budget or created a retry. Otherwise join waits on an outstanding count forever."
+          "zh": "无论成功、放弃还是已经安排重试，都要结清刚领取的旧条目。漏掉这一项会使 join 一直等待尚未归零的计数。\n\n只看单个失败任务时，领取后未完成计数是 1，重新提交后变成 2，旧条目的 `task_done()` 再使它回到 1。等新尝试也结清，`join()` 才能在计数为 0 时返回。",
+          "en": "Always account for the claimed entry, whether it succeeded, exhausted its budget or created a retry. Otherwise join waits on an outstanding count forever.\n\nFor one failing job, the unfinished count is one after dequeue, rises to two on resubmission, and returns to one when the old entry calls `task_done()`. Once the new attempt also settles, `join()` can return at zero."
         }
       ]
     },
@@ -198,14 +198,14 @@
         {
           "n": 67,
           "end": 69,
-          "zh": "join 等待队列的未完成计数归零。重试先入队、旧尝试随后结清，因此这个等待也包括已安排的后续尝试。",
-          "en": "Wait until the unfinished-entry count reaches zero. A retry enters before the old attempt is marked done, so that retry is included in the wait."
+          "zh": "join 等待队列的未完成计数归零。重试先入队、旧尝试随后结清，因此这个等待也包括已安排的后续尝试。\n\n如果工作函数自己还在运行，队列可能已经看起来为空。`join` 等的是未完成条目数，因此即使没有待领取的项目，也会等待正在执行的函数结清。",
+          "en": "Wait until the unfinished-entry count reaches zero. A retry enters before the old attempt is marked done, so that retry is included in the wait.\n\nThe pending queue can look empty while a worker is still executing. `join` waits for unfinished entries, so an already-dequeued callable still prevents it from returning."
         },
         {
           "n": 71,
           "end": 74,
-          "zh": "通知线程停止，再对每个线程最多等一秒。它不会替你排空队列，且 join 的超时是逐线程计算。",
-          "en": "Signal shutdown and wait up to one second per worker. This does not drain the queue, and the timeout applies separately to each thread."
+          "zh": "通知线程停止，再对每个线程最多等一秒。它不会替你排空队列，且 join 的超时是逐线程计算。\n\n如果调用方要求已提交的全部任务执行完，可以先等 `join()`，再发出停止信号。直接关闭时，尚未领取的条目可能留在队列中，已经在运行的用户函数也可能超过这一秒的等候时间。",
+          "en": "Signal shutdown and wait up to one second per worker. This does not drain the queue, and the timeout applies separately to each thread.\n\nA caller that needs every submitted entry to finish can await `join()` before requesting shutdown. Immediate shutdown can leave unclaimed entries behind, and a running callable can outlast its worker's one-second join timeout."
         }
       ]
     }

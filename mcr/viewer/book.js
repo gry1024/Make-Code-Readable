@@ -45,9 +45,9 @@ function renderBook(container) {
   const current = edition.chapters[i];
   const nav = el("details", "book-nav");
   nav.open = !matchMedia("(max-width: 900px)").matches;
-  nav.append(el("summary","",caption("教程目录","Contents")));
+  nav.append(el("summary","",caption("文章目录","Article index")));
   const contents = el("nav");
-  contents.append(link({},"‹ " + caption("教程首页","Tutorial home")));
+  contents.append(link({book:1},"‹ " + caption("文章目录","Article index")));
   chapters.forEach((ch,n) => {
     const a = chapterLink(ch, bookId(n) + "   " + ch.title[state.lang]);
     if (n === i) a.setAttribute("aria-current","page");
@@ -68,7 +68,7 @@ function renderBook(container) {
       const map = el("section","book-index-diagram");
       diagram.before(spread);
       directory.append(title,list);
-      map.append(el("h2","",caption("架构图","Architecture")),diagram);
+      map.append(el("h2","",caption("章节关系","Chapter relationships")),diagram);
       spread.append(directory,map);
     }
   }
@@ -103,6 +103,7 @@ function renderBook(container) {
       if (name && target < 0 && name !== "index.md") { a.removeAttribute("href"); return; }
       const q = new URLSearchParams();
       if (target >= 0) q.set("chapter",bookId(target));
+      else q.set("book","1");
       if (section) q.set("section",section);
       a.href = "#" + (q.toString() || "overview");
     }
@@ -113,19 +114,15 @@ function renderBook(container) {
       diagrams.push(drawBookDiagram(code.parentElement,code.textContent,edition,!current));
     } else if (window.hljs && hljs.getLanguage(code.className.slice(9))) hljs.highlightElement(code);
   });
-  if (current) {
-    const steps = el("nav","book-steps");
-    if (i>0) steps.append(chapterLink(chapters[i-1],"‹ " + chapters[i-1].title[state.lang]));
-    if (i+1<chapters.length) steps.append(chapterLink(chapters[i+1],chapters[i+1].title[state.lang] + " ›"));
-    article.append(steps);
-  }
   const heading = headings.get(params().get("section"));
   const resume = history.state?.resume;
   const anchor = resume && article.querySelectorAll(".book-source")[Number(resume.ref)];
-  if (anchor && resume.hash === (location.hash || "#overview")) {
+  const savedScroll = history.state?.readingScroll;
+  if (savedScroll != null || (anchor && resume.hash === (location.hash || "#overview"))) {
     const content = $("content");
     const restore = () => {
       if (!article.isConnected) return;
+      if (savedScroll != null) { content.scrollTop = savedScroll; return; }
       content.scrollTop += anchor.getBoundingClientRect().top - content.getBoundingClientRect().top - resume.offset;
     };
     // Diagrams can change the height above the citation after the first paint.
@@ -147,5 +144,5 @@ function renderBook(container) {
     });
   } else if (heading) requestAnimationFrame(() => heading.scrollIntoView());
 }
-if (firstEdition) mermaid.initialize({startOnLoad:false,securityLevel:"strict",theme:"neutral",
+if (window.mermaid) mermaid.initialize({startOnLoad:false,securityLevel:"strict",theme:"neutral",
   flowchart:{htmlLabels:false,useMaxWidth:true},sequence:{useMaxWidth:true},suppressErrorRendering:true});
