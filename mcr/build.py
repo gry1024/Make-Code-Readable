@@ -9,6 +9,7 @@ import datetime
 import json
 import os
 import sys
+from uuid import uuid4
 from html import escape
 from pathlib import Path
 
@@ -145,8 +146,16 @@ def render(payload: dict) -> str:
 def build(repo_path: str, ann_dir: str, out: str) -> str:
     payload = load_payload(repo_path, ann_dir, out)
     html = render(payload)
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(html)
+    destination = Path(out).resolve()
+    temporary = destination.with_name(f".mcr-{uuid4().hex}.tmp")
+    try:
+        with temporary.open("x", encoding="utf-8", newline="\n") as stream:
+            stream.write(html)
+        if destination.exists():
+            temporary.chmod(destination.stat().st_mode & 0o777)
+        os.replace(temporary, destination)
+    finally:
+        temporary.unlink(missing_ok=True)
     return out
 
 

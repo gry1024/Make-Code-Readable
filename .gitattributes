@@ -1,3 +1,4 @@
 # Keep upstream distributions and the HTML that embeds them byte-for-byte.
 mcr/viewer/vendor/*.min.js -text -whitespace
 examples/reader.html -text -whitespace
+examples/chatts-reader.html -text -whitespace linguist-generated=true

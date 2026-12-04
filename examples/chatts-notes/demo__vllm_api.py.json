@@ -1,0 +1,283 @@
+{
+  "file": "demo/vllm_api.py",
+  "language": "python",
+  "note_zh": "",
+  "note_en": "",
+  "blocks": [
+    {
+      "start": 1,
+      "end": 17,
+      "summary_zh": "声明 MIT 许可证并说明接口示例的运行前提",
+      "summary_en": "State the MIT license and the API example's runtime prerequisite.",
+      "lines": [
+        {
+          "n": 1,
+          "zh": "声明 2025 年清华大学与字节跳动的版权。",
+          "en": "Declare the 2025 copyright of Tsinghua University and ByteDance."
+        },
+        {
+          "n": 2,
+          "zh": "`#` 作为许可证注释的分隔线。",
+          "en": "`#` acts as a separator in the license comment."
+        },
+        {
+          "n": 3,
+          "zh": "声明本文件采用 MIT 许可证。",
+          "en": "State that this file uses the MIT License."
+        },
+        {
+          "n": 4,
+          "zh": "限制：仅可在遵守许可证时使用本文件。",
+          "en": "Restrict use of this file to compliance with the License."
+        },
+        {
+          "n": 5,
+          "zh": "引出许可证副本的获取地址。",
+          "en": "Introduce where to obtain a copy of the License."
+        },
+        {
+          "n": 6,
+          "zh": "`#` 分隔许可证说明与网址。",
+          "en": "`#` separates the license text from its URL."
+        },
+        {
+          "n": 7,
+          "zh": "给出许可证地址 `https://opensource.org/license/mit`。",
+          "en": "Give the license URL `https://opensource.org/license/mit`."
+        },
+        {
+          "n": 8,
+          "zh": "`#` 分隔许可证网址与后续条款。",
+          "en": "`#` separates the license URL from the following terms."
+        },
+        {
+          "n": 9,
+          "zh": "除非适用法律要求或另有书面约定：",
+          "en": "Unless required by applicable law or agreed in writing:"
+        },
+        {
+          "n": 10,
+          "zh": "软件按「原样」分发。",
+          "en": "Distribute the software on an `AS IS` basis."
+        },
+        {
+          "n": 11,
+          "zh": "不提供任何明示或默示的担保或条件。",
+          "en": "Provide no warranties or conditions, express or implied."
+        },
+        {
+          "n": 12,
+          "zh": "各语言下的权限以许可证为准。",
+          "en": "Defer to the License for language-specific permissions."
+        },
+        {
+          "n": 13,
+          "zh": "责任限制同样以许可证为准。",
+          "en": "Defer to the License for limitations as well."
+        },
+        {
+          "n": 15,
+          "zh": "`\"\"\"` 开始模块文档字符串。",
+          "en": "`\"\"\"` opens the module docstring."
+        },
+        {
+          "n": 16,
+          "zh": "说明示例通过 ChatTS vLLM API 分析时序，运行前须启动 vLLM 服务。",
+          "en": "Explain that the example analyzes time series through the ChatTS vLLM API and requires a running vLLM server."
+        },
+        {
+          "n": 17,
+          "zh": "`\"\"\"` 结束模块文档字符串。",
+          "en": "`\"\"\"` closes the module docstring."
+        }
+      ]
+    },
+    {
+      "start": 18,
+      "end": 27,
+      "summary_zh": "导入依赖并设置两条时序的长度与采样坐标",
+      "summary_en": "Import dependencies and set lengths and sample coordinates for two series.",
+      "lines": [
+        {
+          "n": 19,
+          "zh": "`import openai` → 引入 OpenAI 兼容客户端。",
+          "en": "`import openai` → import the OpenAI-compatible client."
+        },
+        {
+          "n": 20,
+          "zh": "`import numpy as np` → 引入数值数组工具。",
+          "en": "`import numpy as np` → import numerical array tools."
+        },
+        {
+          "n": 22,
+          "zh": "标记时序数据载入段。",
+          "en": "Mark the time-series data loading section."
+        },
+        {
+          "n": 23,
+          "zh": "`SEQ_LEN_1` = `256` → 设置第一条序列长度。",
+          "en": "`SEQ_LEN_1` = `256` → set the first series length."
+        },
+        {
+          "n": 24,
+          "zh": "`SEQ_LEN_2` = `1000` → 设置第二条序列长度。",
+          "en": "`SEQ_LEN_2` = `1000` → set the second series length."
+        },
+        {
+          "n": 26,
+          "zh": "`x1` = `np.arange(SEQ_LEN_1)` → 生成 `0..255` 的采样坐标。",
+          "en": "`x1` = `np.arange(SEQ_LEN_1)` → generate sample coordinates `0..255`."
+        },
+        {
+          "n": 27,
+          "zh": "`x2` = `np.arange(SEQ_LEN_2)` → 生成 `0..999` 的采样坐标。",
+          "en": "`x2` = `np.arange(SEQ_LEN_2)` → generate sample coordinates `0..999`."
+        }
+      ]
+    },
+    {
+      "start": 28,
+      "end": 37,
+      "summary_zh": "构造含突变与尖峰的两条时序及分析提示词",
+      "summary_en": "Build two series with a drop and spike, plus the analysis prompt.",
+      "lines": [
+        {
+          "n": 29,
+          "zh": "标记 `TS1`：带突然下降的简单正弦信号。",
+          "en": "Mark `TS1`: a simple sine signal with a sudden decrease."
+        },
+        {
+          "n": 30,
+          "zh": "`ts1` = `sin(x1 / 10) * 5.0` → 生成振幅为 `5` 的正弦序列。",
+          "en": "`ts1` = `sin(x1 / 10) * 5.0` → generate a sine series with amplitude `5`."
+        },
+        {
+          "n": 31,
+          "zh": "`ts1[103:]` 每项 `-10.0` → 从索引 `103` 起制造阶跃下降。",
+          "en": "Subtract `10.0` from every item in `ts1[103:]` → create a step drop from index `103`."
+        },
+        {
+          "n": 33,
+          "zh": "标记 `TS2`：带上冲尖峰的增长趋势。",
+          "en": "Mark `TS2`: an increasing trend with an upward spike."
+        },
+        {
+          "n": 34,
+          "zh": "`ts2` = `x2 * 0.01` → 生成线性增长序列。",
+          "en": "`ts2` = `x2 * 0.01` → generate a linearly increasing series."
+        },
+        {
+          "n": 35,
+          "zh": "`ts2[100]` +`10.0` → 在索引 `100` 制造向上尖峰。",
+          "en": "Add `10.0` to `ts2[100]` → create an upward spike at index `100`."
+        },
+        {
+          "n": 36,
+          "zh": "构造 `prompt`：声明两条序列及长度、插入时序占位符，并要求先分析局部变化再比较发生时间。",
+          "en": "Build `prompt`: declare both series and lengths, insert time-series placeholders, and request local-change analysis followed by a timing comparison."
+        },
+        {
+          "n": 37,
+          "zh": "重写 `prompt`：依次包裹系统角色、用户消息和助手起始标记，套用对话模板。",
+          "en": "Rewrite `prompt`: wrap system and user messages plus the assistant start marker to apply the chat template."
+        }
+      ]
+    },
+    {
+      "start": 38,
+      "end": 45,
+      "summary_zh": "整理多模态时序列表并初始化本地接口请求",
+      "summary_en": "Prepare multimodal series data and start a local API request.",
+      "lines": [
+        {
+          "n": 39,
+          "zh": "标记创建 `ts_list`。",
+          "en": "Mark creation of `ts_list`."
+        },
+        {
+          "n": 40,
+          "zh": "`ts_list` = 两条 NumPy 序列各自 `tolist()` 后组成的列表。",
+          "en": "`ts_list` = a list made by calling `tolist()` on each NumPy series."
+        },
+        {
+          "n": 42,
+          "zh": "标记发送消息段。",
+          "en": "Mark the message-sending section."
+        },
+        {
+          "n": 43,
+          "zh": "`client` = 创建 `OpenAI` 客户端，连接本机 `12345` 端口的 `/v1` 接口，密钥为 `test`。",
+          "en": "`client` = create an `OpenAI` client for the `/v1` API on local port `12345`, using key `test`."
+        },
+        {
+          "n": 45,
+          "zh": "`response` = 调用 `client.chat.completions.create` {",
+          "en": "`response` = call `client.chat.completions.create` {"
+        }
+      ]
+    },
+    {
+      "start": 46,
+      "end": 57,
+      "summary_zh": "组装多模态聊天补全参数并输出首条模型回复",
+      "summary_en": "Assemble multimodal chat-completion arguments and print the first reply.",
+      "lines": [
+        {
+          "n": 46,
+          "zh": "`model` = `chatts` → 指定 ChatTS 模型。",
+          "en": "`model` = `chatts` → select the ChatTS model."
+        },
+        {
+          "n": 47,
+          "zh": "`messages` = 开始消息列表 `[`。",
+          "en": "`messages` = open the message list `[`."
+        },
+        {
+          "n": 48,
+          "zh": "`{` 开始一条用户消息字典。",
+          "en": "`{` opens a user-message dictionary."
+        },
+        {
+          "n": 49,
+          "zh": "`role` = `user` → 设置消息角色为用户。",
+          "en": "`role` = `user` → set the message role to user."
+        },
+        {
+          "n": 50,
+          "zh": "`content` = 开始多模态内容列表 `[`。",
+          "en": "`content` = open the multimodal content list `[`."
+        },
+        {
+          "n": 51,
+          "zh": "加入 `{type: text, text: prompt}` → 放入文本提示。",
+          "en": "Add `{type: text, text: prompt}` → include the text prompt."
+        },
+        {
+          "n": 52,
+          "zh": "`]` 结束文本列表，再拼接循环 `ts_list` 生成的 `{timeseries: ts}` 项。",
+          "en": "`]` closes the text list, then concatenate `{timeseries: ts}` items generated by looping over `ts_list`."
+        },
+        {
+          "n": 53,
+          "zh": "`}` 结束用户消息字典。",
+          "en": "`}` closes the user-message dictionary."
+        },
+        {
+          "n": 54,
+          "zh": "`]` 结束 `messages` 列表。",
+          "en": "`]` closes the `messages` list."
+        },
+        {
+          "n": 55,
+          "zh": "`)` 结束 `client.chat.completions.create` 调用。",
+          "en": "`)` closes the `client.chat.completions.create` call."
+        },
+        {
+          "n": 57,
+          "zh": "打印 `response.choices[0].message.content` → 输出首个候选回复的正文。",
+          "en": "Print `response.choices[0].message.content` → output the first candidate reply's content."
+        }
+      ]
+    }
+  ]
+}

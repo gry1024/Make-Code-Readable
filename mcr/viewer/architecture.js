@@ -172,6 +172,7 @@ function renderArchitecture(container, filePath = "") {
   const saved = history.state?.tree || history.state?.resume?.tree;
   const restore = saved && (saved.key || "") === filePath;
   const hadCamera = !!boardView.camera || restore;
+  const leafBudget = Math.max(10, Math.min(40, Math.floor((stage.clientHeight - 64) / 34)));
   if (restore) {
     boardView.camera = {...saved.camera};
     boardView.selected = saved.selected ?? null;
@@ -179,14 +180,13 @@ function renderArchitecture(container, filePath = "") {
     boardView.fit = saved.fit;
   } else if (!boardView.initialized && isFile && root.count > 24) {
     for (const n of byPath.values()) if (n.info.fieldGroup && n.children.length > 4) boardView.folded.add(n.path);
-  } else if (!boardView.initialized && root.count > 100) {
-    const budget = Math.max(18, Math.min(40, Math.floor(stage.clientHeight / 29)));
+  } else if (!boardView.initialized && !isFile && root.count > leafBudget) {
     const queue = root.children.filter(n => n.kind === "dir");
     for (const n of byPath.values()) if (n.kind === "dir") boardView.folded.add(n.path);
     let leaves = root.children.length;
     for (let i = 0; i < queue.length; i++) {
       const n = queue[i];
-      if (leaves > 1 && leaves + n.children.length - 1 > budget) continue;
+      if (leaves > 1 && leaves + n.children.length - 1 > leafBudget) continue;
       leaves += n.children.length - 1;
       boardView.folded.delete(n.path);
       queue.push(...n.children.filter(child => child.kind === "dir"));

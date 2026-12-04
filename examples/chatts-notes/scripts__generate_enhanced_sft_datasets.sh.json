@@ -1,0 +1,146 @@
+{
+  "file": "scripts/generate_enhanced_sft_datasets.sh",
+  "language": "bash",
+  "note_zh": "",
+  "note_en": "",
+  "blocks": [
+    {
+      "start": 1,
+      "end": 3,
+      "summary_zh": "提示从仓库根目录运行，并先配置本地大模型路径。",
+      "summary_en": "Remind the user to run from the repository root and configure the local LLM path first.",
+      "lines": [
+        {
+          "n": 1,
+          "zh": "输出提示：必须从仓库根目录运行本脚本 → 因为后续使用相对配置路径。",
+          "en": "Print a reminder to run this script from the repository root → because later commands use relative config paths."
+        },
+        {
+          "n": 2,
+          "zh": "输出警告：先在 `config/datagen_config.yaml` 设置正确的 `local_llm_path`。",
+          "en": "Print a warning to set the correct `local_llm_path` in `config/datagen_config.yaml` first."
+        }
+      ]
+    },
+    {
+      "start": 4,
+      "end": 7,
+      "summary_zh": "运行第一阶段，生成英文单变量时间序列推理数据。",
+      "summary_en": "Run stage one to generate English univariate time-series reasoning data.",
+      "lines": [
+        {
+          "n": 4,
+          "zh": "输出分隔线 `------------------------------`。",
+          "en": "Print the separator `------------------------------`."
+        },
+        {
+          "n": 5,
+          "zh": "输出阶段标题：第 1/4 步，英文 UTS 推理。",
+          "en": "Print the stage heading: step 1/4, English UTS reasoning."
+        },
+        {
+          "n": 6,
+          "zh": "以模块方式运行 `chatts.sft.generate_uts_reason`，生成英文单变量推理数据。",
+          "en": "Run `chatts.sft.generate_uts_reason` as a module to generate English univariate reasoning data."
+        }
+      ]
+    },
+    {
+      "start": 8,
+      "end": 11,
+      "summary_zh": "运行第二阶段，生成中文单变量时间序列推理数据。",
+      "summary_en": "Run stage two to generate Chinese univariate time-series reasoning data.",
+      "lines": [
+        {
+          "n": 8,
+          "zh": "输出分隔线 `------------------------------`。",
+          "en": "Print the separator `------------------------------`."
+        },
+        {
+          "n": 9,
+          "zh": "输出阶段标题：第 2/4 步，中文 UTS 推理。",
+          "en": "Print the stage heading: step 2/4, Chinese UTS reasoning."
+        },
+        {
+          "n": 10,
+          "zh": "以模块方式运行 `chatts.sft.generate_uts_reason_cn`，生成中文单变量推理数据。",
+          "en": "Run `chatts.sft.generate_uts_reason_cn` as a module to generate Chinese univariate reasoning data."
+        }
+      ]
+    },
+    {
+      "start": 12,
+      "end": 15,
+      "summary_zh": "运行第三阶段，生成多变量时间序列推理数据。",
+      "summary_en": "Run stage three to generate multivariate time-series reasoning data.",
+      "lines": [
+        {
+          "n": 12,
+          "zh": "输出分隔线 `------------------------------`。",
+          "en": "Print the separator `------------------------------`."
+        },
+        {
+          "n": 13,
+          "zh": "输出阶段标题：第 3/4 步，多变量 MTS 推理。",
+          "en": "Print the stage heading: step 3/4, multivariate MTS reasoning."
+        },
+        {
+          "n": 14,
+          "zh": "以模块方式运行 `chatts.sft.generate_mts_reason`，生成多变量推理数据。",
+          "en": "Run `chatts.sft.generate_mts_reason` as a module to generate multivariate reasoning data."
+        }
+      ]
+    },
+    {
+      "start": 16,
+      "end": 19,
+      "summary_zh": "运行第四阶段，生成时间序列描述改写数据集。",
+      "summary_en": "Run stage four to generate the time-series description rewrite dataset.",
+      "lines": [
+        {
+          "n": 16,
+          "zh": "输出分隔线 `------------------------------`。",
+          "en": "Print the separator `------------------------------`."
+        },
+        {
+          "n": 17,
+          "zh": "输出阶段标题：第 4/4 步，TSRewrite 数据集。",
+          "en": "Print the stage heading: step 4/4, TSRewrite dataset."
+        },
+        {
+          "n": 18,
+          "zh": "以模块方式运行 `chatts.sft.generate_rewrite_dataset`，生成描述改写数据。",
+          "en": "Run `chatts.sft.generate_rewrite_dataset` as a module to generate description-rewrite data."
+        }
+      ]
+    },
+    {
+      "start": 20,
+      "end": 23,
+      "summary_zh": "输出生成完成信息，并指出数据位于 data 目录。",
+      "summary_en": "Print completion messages and point to the data directory for generated datasets.",
+      "lines": [
+        {
+          "n": 20,
+          "zh": "输出结束分隔线 `===============================`。",
+          "en": "Print the closing separator `===============================`."
+        },
+        {
+          "n": 21,
+          "zh": "输出消息：所有增强版 SFT 数据集均已生成。",
+          "en": "Print a message that all enhanced SFT datasets have been generated."
+        },
+        {
+          "n": 22,
+          "zh": "输出消息：可在 `data` 目录中找到生成的数据集。",
+          "en": "Print a message that the generated datasets can be found in the `data` folder."
+        },
+        {
+          "n": 23,
+          "zh": "再次输出结束分隔线 `===============================`。",
+          "en": "Print the closing separator `===============================` again."
+        }
+      ]
+    }
+  ]
+}

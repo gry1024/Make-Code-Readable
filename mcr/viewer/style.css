@@ -75,6 +75,16 @@ button { font-family: var(--ui); cursor: pointer; }
 }
 #overview-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
 
+#file-filter {
+  display: block; width: calc(100% - 24px); margin: 0 12px 8px; padding: 6px 8px;
+  border: 1px solid var(--border); border-radius: 6px; color: var(--text); background: var(--bg);
+  font: 12px var(--ui);
+}
+#file-filter:focus-visible { outline: 2px solid var(--accent); }
+#filter-status { padding: 0 14px 6px; font-size: 12px; color: var(--text-dim); }
+#filter-status:not([hidden]) + #file-tree .tree-file {
+  white-space: normal; overflow-wrap: anywhere; padding: 6px 12px !important;
+}
 /* ---------- IDE file tree ---------- */
 .tree-dir, .tree-file {
   display: flex; align-items: center; width: 100%; text-align: left;

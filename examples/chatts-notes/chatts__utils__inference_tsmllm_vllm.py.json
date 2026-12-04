@@ -1,0 +1,465 @@
+{
+  "file": "chatts/utils/inference_tsmllm_vllm.py",
+  "language": "python",
+  "note_zh": "",
+  "note_en": "",
+  "blocks": [
+    {
+      "start": 1,
+      "end": 13,
+      "summary_zh": "声明源码版权、MIT 许可证及按“原样”分发的免责条款。",
+      "summary_en": "Declare copyright, the MIT License, and the as-is distribution disclaimer.",
+      "lines": [
+        {
+          "n": 1,
+          "zh": "标注 2025 年版权归清华大学与字节跳动所有。",
+          "en": "Mark the 2025 copyright as belonging to Tsinghua University and ByteDance."
+        },
+        {
+          "n": 2,
+          "zh": "`#` 作为许可证空注释行。",
+          "en": "`#` marks a blank license comment line."
+        },
+        {
+          "n": 3,
+          "zh": "声明采用 MIT 许可证（“License”）。",
+          "en": "Declare use of the MIT License (the \"License\")."
+        },
+        {
+          "n": 4,
+          "zh": "若未遵守许可证 → 不得使用本文件。",
+          "en": "If the License is not followed → this file may not be used."
+        },
+        {
+          "n": 5,
+          "zh": "获取许可证副本 → 参见下方地址。",
+          "en": "Obtain a copy of the License → see the address below."
+        },
+        {
+          "n": 6,
+          "zh": "`#` 作为许可证空注释行。",
+          "en": "`#` marks a blank license comment line."
+        },
+        {
+          "n": 7,
+          "zh": "许可证地址 → `https://opensource.org/license/mit`。",
+          "en": "License address → `https://opensource.org/license/mit`."
+        },
+        {
+          "n": 8,
+          "zh": "`#` 作为许可证空注释行。",
+          "en": "`#` marks a blank license comment line."
+        },
+        {
+          "n": 9,
+          "zh": "除非适用法律要求或另有书面约定，否则适用以下分发条件。",
+          "en": "Unless required by applicable law or agreed in writing, the following distribution terms apply."
+        },
+        {
+          "n": 10,
+          "zh": "软件按“原样”分发。",
+          "en": "Distribute the software on an \"AS IS\" basis."
+        },
+        {
+          "n": 11,
+          "zh": "不提供任何明示或默示的保证或条件。",
+          "en": "Provide no warranties or conditions, express or implied."
+        },
+        {
+          "n": 12,
+          "zh": "权限的具体措辞 → 参见许可证。",
+          "en": "For the specific language governing permissions → see the License."
+        },
+        {
+          "n": 13,
+          "zh": "限制的具体措辞 → 同样参见许可证。",
+          "en": "For the specific language governing limitations → likewise see the License."
+        }
+      ]
+    },
+    {
+      "start": 14,
+      "end": 21,
+      "summary_zh": "注明 vLLM 版本、模块注册要求、启动命令及开发中状态。",
+      "summary_en": "State the vLLM version, registration requirement, launch command, and development status.",
+      "lines": [
+        {
+          "n": 15,
+          "zh": "要求安装 `vllm==0.8.5`。",
+          "en": "Require `vllm==0.8.5` to be installed."
+        },
+        {
+          "n": 16,
+          "zh": "标记为 beta 版本 → 后续可能变化。",
+          "en": "Mark this as a beta version → it may change later."
+        },
+        {
+          "n": 17,
+          "zh": "先导入 `chatts.vllm.chatts_vllm` → 注册自定义 ChatTS 模块与多模态处理器。",
+          "en": "Import `chatts.vllm.chatts_vllm` first → register the custom ChatTS module and multimodal processor."
+        },
+        {
+          "n": 18,
+          "zh": "运行命令 → `VLLM_WORKER_MULTIPROC_METHOD=spawn VLLM_ALLOW_INSECURE_SERIALIZATION=1 python3 -m chatts.utils.inference_tsmllm_vllm`。",
+          "en": "Run with → `VLLM_WORKER_MULTIPROC_METHOD=spawn VLLM_ALLOW_INSECURE_SERIALIZATION=1 python3 -m chatts.utils.inference_tsmllm_vllm`."
+        },
+        {
+          "n": 20,
+          "zh": "警告脚本仍在开发 → 行为可能不符合预期。",
+          "en": "Warn that the script is still under development → it may not behave as expected."
+        }
+      ]
+    },
+    {
+      "start": 22,
+      "end": 30,
+      "summary_zh": "导入模型注册、推理客户端、数组处理及日志等依赖。",
+      "summary_en": "Import dependencies for model registration, the inference client, arrays, and logging.",
+      "lines": [
+        {
+          "n": 22,
+          "zh": "导入 `chatts.vllm.chatts_vllm` → 触发 ChatTS 自定义模块注册。",
+          "en": "Import `chatts.vllm.chatts_vllm` → trigger registration of the custom ChatTS module."
+        },
+        {
+          "n": 23,
+          "zh": "从 `vllm` 导入 `LLM` 与 `SamplingParams`。",
+          "en": "Import `LLM` and `SamplingParams` from `vllm`."
+        },
+        {
+          "n": 24,
+          "zh": "从 `chatts.utils.llm_utils` 导入 `LLMClient`。",
+          "en": "Import `LLMClient` from `chatts.utils.llm_utils`."
+        },
+        {
+          "n": 25,
+          "zh": "导入 `torch`。",
+          "en": "Import `torch`."
+        },
+        {
+          "n": 26,
+          "zh": "导入 `os`。",
+          "en": "Import `os`."
+        },
+        {
+          "n": 27,
+          "zh": "导入 `json`。",
+          "en": "Import `json`."
+        },
+        {
+          "n": 28,
+          "zh": "从 `loguru` 导入 `logger`。",
+          "en": "Import `logger` from `loguru`."
+        },
+        {
+          "n": 29,
+          "zh": "导入 `numpy` 并命名为 `np`。",
+          "en": "Import `numpy` as `np`."
+        }
+      ]
+    },
+    {
+      "start": 31,
+      "end": 40,
+      "summary_zh": "设置实验名称、模型与数据路径、GPU 数量和多模态上限。",
+      "summary_en": "Set the experiment name, model and data paths, GPU counts, and multimodal limit.",
+      "lines": [
+        {
+          "n": 32,
+          "zh": "配置段开始。",
+          "en": "Start the configuration section."
+        },
+        {
+          "n": 33,
+          "zh": "`EXP` ← `'chatts_dataset_a'`，作为实验名。",
+          "en": "Set `EXP` ← `'chatts_dataset_a'` as the experiment name."
+        },
+        {
+          "n": 34,
+          "zh": "`MODEL_PATH` ← `ckpt` 的绝对路径。",
+          "en": "Set `MODEL_PATH` ← the absolute path of `ckpt`."
+        },
+        {
+          "n": 35,
+          "zh": "`DATASET` ← `'./evaluation/dataset/dataset_a.json'`。",
+          "en": "Set `DATASET` ← `'./evaluation/dataset/dataset_a.json'`."
+        },
+        {
+          "n": 36,
+          "zh": "`WORKDIR` ← 当前目录 `./` 的绝对路径。",
+          "en": "Set `WORKDIR` ← the absolute path of the current directory `./`."
+        },
+        {
+          "n": 37,
+          "zh": "`NUM_GPUS` ← `8`。",
+          "en": "Set `NUM_GPUS` ← `8`."
+        },
+        {
+          "n": 38,
+          "zh": "`NUM_GPUS_PER_PROCESS` ← `2`。",
+          "en": "Set `NUM_GPUS_PER_PROCESS` ← `2`."
+        },
+        {
+          "n": 39,
+          "zh": "`MAX_MM_PER_PROMPT` ← `50` → 每条提示最多 50 个时间序列。",
+          "en": "Set `MAX_MM_PER_PROMPT` ← `50` → allow at most 50 time series per prompt."
+        }
+      ]
+    },
+    {
+      "start": 41,
+      "end": 46,
+      "summary_zh": "构造采样参数，限制生成长度并设置较低随机性。",
+      "summary_en": "Build sampling parameters that cap generation length and set low randomness.",
+      "lines": [
+        {
+          "n": 42,
+          "zh": "采样参数段开始。",
+          "en": "Start the sampling-parameters section."
+        },
+        {
+          "n": 43,
+          "zh": "`sampling_params` ← 构造 `SamplingParams` {",
+          "en": "Set `sampling_params` ← construct `SamplingParams` {"
+        },
+        {
+          "n": 44,
+          "zh": "`max_tokens` ← `512` → 最多生成 512 个 token。",
+          "en": "Set `max_tokens` ← `512` → generate at most 512 tokens."
+        },
+        {
+          "n": 45,
+          "zh": "`temperature` ← `0.2` → 控制采样随机性。",
+          "en": "Set `temperature` ← `0.2` → control sampling randomness."
+        },
+        {
+          "n": 46,
+          "zh": "`)` 结束 `SamplingParams` 构造。",
+          "en": "`)` closes the `SamplingParams` construction."
+        }
+      ]
+    },
+    {
+      "start": 47,
+      "end": 60,
+      "summary_zh": "启动批量推理客户端，生成全部回答后按样本索引整理。",
+      "summary_en": "Start the batch inference client, generate all answers, and index them by sample.",
+      "lines": [
+        {
+          "n": 48,
+          "zh": "定义 `answer_question_list(question_list, ts_list)` {",
+          "en": "Define `answer_question_list(question_list, ts_list)` {"
+        },
+        {
+          "n": 49,
+          "zh": "`answer_dict` ← 空字典。",
+          "en": "Set `answer_dict` ← an empty dictionary."
+        },
+        {
+          "n": 50,
+          "zh": "传入 `MODEL_PATH`、引擎 `'vllm-ts'`、`NUM_GPUS` 和 `NUM_GPUS_PER_PROCESS` 创建 `llm_client`。",
+          "en": "Create `llm_client` with `MODEL_PATH`, engine `'vllm-ts'`, `NUM_GPUS`, and `NUM_GPUS_PER_PROCESS`."
+        },
+        {
+          "n": 51,
+          "zh": "调用 `llm_client.wait_for_ready()` → 等待全部 worker 就绪。",
+          "en": "Call `llm_client.wait_for_ready()` → wait for all workers to become ready."
+        },
+        {
+          "n": 52,
+          "zh": "`answer_list` ← `llm_client.llm_batch_generate(question_list, ts_list, sampling_params=sampling_params)`，批量生成回答。",
+          "en": "Set `answer_list` ← `llm_client.llm_batch_generate(question_list, ts_list, sampling_params=sampling_params)` to generate answers in batch."
+        },
+        {
+          "n": 53,
+          "zh": "调用 `llm_client.kill()` → 结束 worker。",
+          "en": "Call `llm_client.kill()` → terminate the workers."
+        },
+        {
+          "n": 55,
+          "zh": "循环 `enumerate(answer_list)`，取 `idx` 与 `answer` {",
+          "en": "Loop over `enumerate(answer_list)`, taking `idx` and `answer` {"
+        },
+        {
+          "n": 56,
+          "zh": "`answer_dict[idx]` ← 新字典 {",
+          "en": "Set `answer_dict[idx]` ← a new dictionary {"
+        },
+        {
+          "n": 57,
+          "zh": "键 `'response'` ← `answer`。",
+          "en": "Set key `'response'` ← `answer`."
+        },
+        {
+          "n": 58,
+          "zh": "`}` 结束回答条目字典。",
+          "en": "`}` closes the answer-entry dictionary."
+        },
+        {
+          "n": 60,
+          "zh": "返回 `answer_dict`。",
+          "en": "Return `answer_dict`."
+        }
+      ]
+    },
+    {
+      "start": 61,
+      "end": 70,
+      "summary_zh": "主程序载入数据集，并创建本次实验的输出目录。",
+      "summary_en": "Load the dataset in the main program and create the experiment output directory.",
+      "lines": [
+        {
+          "n": 63,
+          "zh": "若 `__name__ == '__main__'` → 作为主脚本执行 {",
+          "en": "If `__name__ == '__main__'` → execute as the main script {"
+        },
+        {
+          "n": 64,
+          "zh": "`dataset` ← 打开 `DATASET` 并 `json.load` 解析。",
+          "en": "Set `dataset` ← open `DATASET` and parse it with `json.load`."
+        },
+        {
+          "n": 66,
+          "zh": "`generated_answer` ← 空列表。",
+          "en": "Set `generated_answer` ← an empty list."
+        },
+        {
+          "n": 67,
+          "zh": "`exp_dir` ← 拼接 `WORKDIR` 与 `exp/{EXP}`。",
+          "en": "Set `exp_dir` ← join `WORKDIR` with `exp/{EXP}`."
+        },
+        {
+          "n": 68,
+          "zh": "`logger.info(...)` 输出实验目录 `exp_dir`。",
+          "en": "Log the experiment directory `exp_dir` with `logger.info(...)`."
+        },
+        {
+          "n": 69,
+          "zh": "`os.makedirs(exp_dir, exist_ok=True)` → 创建实验目录，已存在则不报错。",
+          "en": "Call `os.makedirs(exp_dir, exist_ok=True)` → create the experiment directory without failing if it exists."
+        }
+      ]
+    },
+    {
+      "start": 71,
+      "end": 83,
+      "summary_zh": "遍历样本收集问题与数组化时间序列，再批量生成回答。",
+      "summary_en": "Collect questions and array-converted time series from samples, then generate answers in batch.",
+      "lines": [
+        {
+          "n": 71,
+          "zh": "生成阶段开始。",
+          "en": "Start the generation stage."
+        },
+        {
+          "n": 72,
+          "zh": "`logger.info(\"Start Generation...\")` 记录开始生成。",
+          "en": "Log the start of generation with `logger.info(\"Start Generation...\")`."
+        },
+        {
+          "n": 73,
+          "zh": "`question_list` ← 空列表。",
+          "en": "Set `question_list` ← an empty list."
+        },
+        {
+          "n": 74,
+          "zh": "`ts_list` ← 空列表。",
+          "en": "Set `ts_list` ← an empty list."
+        },
+        {
+          "n": 76,
+          "zh": "循环 `idx` 从 `0` 到 `len(dataset) - 1` {",
+          "en": "Loop with `idx` from `0` through `len(dataset) - 1` {"
+        },
+        {
+          "n": 77,
+          "zh": "`sample` ← `dataset[idx]`。",
+          "en": "Set `sample` ← `dataset[idx]`."
+        },
+        {
+          "n": 78,
+          "zh": "将 `sample['question']` 追加到 `question_list`。",
+          "en": "Append `sample['question']` to `question_list`."
+        },
+        {
+          "n": 79,
+          "zh": "循环 `sample['timeseries']` 的 `item` → 转为 `np.array(item)`，组成列表后追加到 `ts_list`。",
+          "en": "Loop over each `item` in `sample['timeseries']` → convert it with `np.array(item)`, then append the resulting list to `ts_list`."
+        },
+        {
+          "n": 81,
+          "zh": "开始生成回答。",
+          "en": "Start generating answers."
+        },
+        {
+          "n": 82,
+          "zh": "`answer` ← `answer_question_list(question_list, ts_list)`。",
+          "en": "Set `answer` ← `answer_question_list(question_list, ts_list)`."
+        }
+      ]
+    },
+    {
+      "start": 84,
+      "end": 95,
+      "summary_zh": "将回答与原问题合并为结果列表，并格式化写入 JSON。",
+      "summary_en": "Combine answers with their original questions and write the formatted result list as JSON.",
+      "lines": [
+        {
+          "n": 84,
+          "zh": "开始整理结果。",
+          "en": "Start preparing the results."
+        },
+        {
+          "n": 85,
+          "zh": "循环 `answer.items()`，取 `idx` 与 `ans` {",
+          "en": "Loop over `answer.items()`, taking `idx` and `ans` {"
+        },
+        {
+          "n": 86,
+          "zh": "向 `generated_answer` 追加字典 {",
+          "en": "Append a dictionary to `generated_answer` {"
+        },
+        {
+          "n": 87,
+          "zh": "键 `'idx'` ← `idx`。",
+          "en": "Set key `'idx'` ← `idx`."
+        },
+        {
+          "n": 88,
+          "zh": "键 `'question_text'` ← `question_list[idx]`。",
+          "en": "Set key `'question_text'` ← `question_list[idx]`."
+        },
+        {
+          "n": 89,
+          "zh": "键 `'response'` ← `ans['response']`。",
+          "en": "Set key `'response'` ← `ans['response']`."
+        },
+        {
+          "n": 90,
+          "zh": "`})` 结束结果字典及 `append` 调用。",
+          "en": "`})` closes the result dictionary and the `append` call."
+        },
+        {
+          "n": 92,
+          "zh": "开始保存结果。",
+          "en": "Start saving the results."
+        },
+        {
+          "n": 93,
+          "zh": "`output_file` ← 拼接 `exp_dir` 与 `generated_answer.json`。",
+          "en": "Set `output_file` ← join `exp_dir` with `generated_answer.json`."
+        },
+        {
+          "n": 94,
+          "zh": "以文本写模式打开 `output_file` → `json.dump` 写入 `generated_answer`，保留非 ASCII 字符并缩进 4 格。",
+          "en": "Open `output_file` in text-write mode → write `generated_answer` with `json.dump`, preserving non-ASCII characters and indenting by four spaces."
+        },
+        {
+          "n": 95,
+          "zh": "`logger.info(...)` 输出结果保存路径。",
+          "en": "Log the result output path with `logger.info(...)`."
+        }
+      ]
+    }
+  ]
+}

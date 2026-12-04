@@ -1,0 +1,727 @@
+{
+  "file": "chatts/align/uts_template_qa.py",
+  "language": "python",
+  "note_zh": "",
+  "note_en": "",
+  "blocks": [
+    {
+      "start": 1,
+      "end": 13,
+      "summary_zh": "声明源码版权及 MIT 许可证的使用、分发与免责条件。",
+      "summary_en": "Declare the copyright and MIT license terms for use, distribution, and disclaimer.",
+      "lines": [
+        {
+          "n": 1,
+          "zh": "版权声明：2025 年清华大学与字节跳动。",
+          "en": "Copyright notice: 2025 Tsinghua University and ByteDance."
+        },
+        {
+          "n": 2,
+          "zh": "许可证声明中的空注释行，不携带额外条款。",
+          "en": "Blank comment line within the license notice, carrying no additional term."
+        },
+        {
+          "n": 3,
+          "zh": "声明源码依据 MIT 许可证授权。",
+          "en": "State that the source is licensed under the MIT License."
+        },
+        {
+          "n": 4,
+          "zh": "限制：不遵守许可证 → 不得使用本文件。",
+          "en": "Restriction: without complying with the license → this file may not be used."
+        },
+        {
+          "n": 5,
+          "zh": "指出可从下列地址获取许可证副本。",
+          "en": "State that a copy of the license is available at the following address."
+        },
+        {
+          "n": 6,
+          "zh": "许可证文本中的空注释行，用于分隔链接。",
+          "en": "Blank comment line in the license text, separating the link."
+        },
+        {
+          "n": 7,
+          "zh": "给出 MIT 许可证网址 `https://opensource.org/license/mit`。",
+          "en": "Give the MIT license URL `https://opensource.org/license/mit`."
+        },
+        {
+          "n": 8,
+          "zh": "许可证文本中的空注释行，分隔授权与免责说明。",
+          "en": "Blank comment line in the license text, separating licensing from the disclaimer."
+        },
+        {
+          "n": 9,
+          "zh": "说明除非适用法律要求或另有书面约定，否则适用下述免责条款。",
+          "en": "State that the following disclaimer applies unless required by law or agreed in writing."
+        },
+        {
+          "n": 10,
+          "zh": "声明软件按“原样”分发。",
+          "en": "State that the software is distributed on an “AS IS” basis."
+        },
+        {
+          "n": 11,
+          "zh": "声明不附带任何明示或默示的保证或条件。",
+          "en": "State that no warranties or conditions, express or implied, are provided."
+        },
+        {
+          "n": 12,
+          "zh": "引导读者查阅许可证，了解具体权限。",
+          "en": "Direct the reader to the license for the specific permissions."
+        },
+        {
+          "n": 13,
+          "zh": "引导读者查阅许可证，了解具体限制。",
+          "en": "Direct the reader to the license for the specific limitations."
+        }
+      ]
+    },
+    {
+      "start": 14,
+      "end": 25,
+      "summary_zh": "导入序列生成、编码、进度显示及配置处理所需的模块。",
+      "summary_en": "Import modules for series generation, encoding, progress display, and configuration handling.",
+      "lines": [
+        {
+          "n": 15,
+          "zh": "导入 `numpy` 并命名为 `np`。",
+          "en": "Import `numpy` as `np`."
+        },
+        {
+          "n": 16,
+          "zh": "导入随机数模块 `random`。",
+          "en": "Import the `random` module."
+        },
+        {
+          "n": 17,
+          "zh": "从 `tqdm` 导入进度条类 `tqdm`。",
+          "en": "Import the `tqdm` progress-bar class from `tqdm`."
+        },
+        {
+          "n": 18,
+          "zh": "导入正则表达式模块 `re`。",
+          "en": "Import the regular-expression module `re`."
+        },
+        {
+          "n": 19,
+          "zh": "导入 JSON 编解码模块 `json`。",
+          "en": "Import the JSON encoding and decoding module `json`."
+        },
+        {
+          "n": 20,
+          "zh": "导入对象复制模块 `copy`。",
+          "en": "Import the object-copying module `copy`."
+        },
+        {
+          "n": 21,
+          "zh": "从 `typing` 通配导入全部类型标注名称。",
+          "en": "Wildcard-import all type-annotation names from `typing`."
+        },
+        {
+          "n": 22,
+          "zh": "导入随机属性生成、序列生成、属性转文本函数及全局属性集合。",
+          "en": "Import random-attribute generation, series generation, attribute-to-text functions, and the global attribute set."
+        },
+        {
+          "n": 23,
+          "zh": "导入时间序列编码函数 `timeseries_encoding` 与列表转换函数 `timeseries_to_list`。",
+          "en": "Import `timeseries_encoding` for series encoding and `timeseries_to_list` for list conversion."
+        },
+        {
+          "n": 24,
+          "zh": "导入 YAML 解析模块 `yaml`。",
+          "en": "Import the YAML parsing module `yaml`."
+        },
+        {
+          "n": 25,
+          "zh": "导入操作系统接口模块 `os`。",
+          "en": "Import the operating-system interface module `os`."
+        }
+      ]
+    },
+    {
+      "start": 26,
+      "end": 35,
+      "summary_zh": "从数据生成配置读取样本规模、序列长度、编码与输出参数。",
+      "summary_en": "Read sample count, sequence length, encoding, and output settings from the data-generation config.",
+      "lines": [
+        {
+          "n": 28,
+          "zh": "标注全局配置区。",
+          "en": "Mark the global configuration section."
+        },
+        {
+          "n": 29,
+          "zh": "读取 `config/datagen_config.yaml` 的 `num_data_template_qa` → `NUM_DATA`。",
+          "en": "Read `num_data_template_qa` from `config/datagen_config.yaml` → `NUM_DATA`."
+        },
+        {
+          "n": 30,
+          "zh": "读取配置的 `seq_len` → `SEQ_LEN`；注释说明设为 `None` 可启用随机长度。",
+          "en": "Read configured `seq_len` → `SEQ_LEN`; the comment says `None` enables random lengths."
+        },
+        {
+          "n": 31,
+          "zh": "读取配置的 `encoding_method` → `ENCODING_METHOD`。",
+          "en": "Read configured `encoding_method` → `ENCODING_METHOD`."
+        },
+        {
+          "n": 32,
+          "zh": "读取配置的 `data_output_dir` → `OUTPUT_BASE_DIR`。",
+          "en": "Read configured `data_output_dir` → `OUTPUT_BASE_DIR`."
+        },
+        {
+          "n": 33,
+          "zh": "拼接输出目录、长度、样本数与编码方式 → JSONL 文件路径 `OUTPUT_PATH`。",
+          "en": "Combine output directory, length, sample count, and encoding method → JSONL path `OUTPUT_PATH`."
+        },
+        {
+          "n": 34,
+          "zh": "读取配置的 `disable_extreme_lengths` → `DISABLE_EXTREME_LENGTHS`。",
+          "en": "Read configured `disable_extreme_lengths` → `DISABLE_EXTREME_LENGTHS`."
+        }
+      ]
+    },
+    {
+      "start": 36,
+      "end": 39,
+      "summary_zh": "将原始位置转换为整数并限制在有效序列下标范围内。",
+      "summary_en": "Convert a raw position to an integer and clamp it to the valid sequence-index range.",
+      "lines": [
+        {
+          "n": 37,
+          "zh": "定义 `clamp_raw_point(point, seq_len)`，返回整数位置。",
+          "en": "Define `clamp_raw_point(point, seq_len)` to return an integer position."
+        },
+        {
+          "n": 38,
+          "zh": "返回 `int(point)` 被限制在 `[0, seq_len - 1]` 内的值。",
+          "en": "Return `int(point)` clamped to `[0, seq_len - 1]`."
+        }
+      ]
+    },
+    {
+      "start": 40,
+      "end": 54,
+      "summary_zh": "清理属性池中的内部字段并序列化为保留中文的 JSON。",
+      "summary_en": "Remove internal fields from the attribute pool and serialize it as non-ASCII-preserving JSON.",
+      "lines": [
+        {
+          "n": 41,
+          "zh": "定义 `attribute_pool_to_json(attribute_pool)`，返回 JSON 字符串。",
+          "en": "Define `attribute_pool_to_json(attribute_pool)` to return a JSON string."
+        },
+        {
+          "n": 42,
+          "zh": "深拷贝 `attribute_pool` → `result` → 因为后续删改不应影响原属性池。",
+          "en": "Deep-copy `attribute_pool` → `result` → because later edits must not affect the original pool."
+        },
+        {
+          "n": 43,
+          "zh": "循环 `i` 从 `0` 到 `len(result['local']) - 1`。",
+          "en": "Loop `i` from `0` through `len(result['local']) - 1`."
+        },
+        {
+          "n": 44,
+          "zh": "将第 `i` 个局部特征的 `amplitude` 四舍五入到两位小数。",
+          "en": "Round the `amplitude` of local feature `i` to two decimal places."
+        },
+        {
+          "n": 45,
+          "zh": "若 `result` 含 `overall_amplitude` → 进入删除分支。",
+          "en": "If `result` contains `overall_amplitude` → enter the deletion branch."
+        },
+        {
+          "n": 46,
+          "zh": "删除内部字段 `overall_amplitude`。",
+          "en": "Delete the internal `overall_amplitude` field."
+        },
+        {
+          "n": 47,
+          "zh": "若 `result` 含 `overall_bias` → 进入删除分支。",
+          "en": "If `result` contains `overall_bias` → enter the deletion branch."
+        },
+        {
+          "n": 48,
+          "zh": "删除内部字段 `overall_bias`。",
+          "en": "Delete the internal `overall_bias` field."
+        },
+        {
+          "n": 49,
+          "zh": "若 `result` 含 `statistics` → 进入删除分支。",
+          "en": "If `result` contains `statistics` → enter the deletion branch."
+        },
+        {
+          "n": 50,
+          "zh": "删除统计字段 `statistics`。",
+          "en": "Delete the `statistics` field."
+        },
+        {
+          "n": 51,
+          "zh": "若 `result['trend']` 含 `trend_list` → 进入删除分支；趋势缺省时用 `{}`。",
+          "en": "If `result['trend']` contains `trend_list` → enter the deletion branch; use `{}` when trend is absent."
+        },
+        {
+          "n": 52,
+          "zh": "删除内部趋势分段 `trend['trend_list']`。",
+          "en": "Delete the internal trend segmentation `trend['trend_list']`."
+        },
+        {
+          "n": 53,
+          "zh": "将 `result` 序列化为 JSON 并返回；`ensure_ascii=False` 保留非 ASCII 字符。",
+          "en": "Serialize and return `result` as JSON; `ensure_ascii=False` preserves non-ASCII characters."
+        }
+      ]
+    },
+    {
+      "start": 55,
+      "end": 67,
+      "summary_zh": "按配置选择固定长度，或按概率采样常规及极端序列长度。",
+      "summary_en": "Choose the configured fixed length or sample regular and extreme sequence lengths by probability.",
+      "lines": [
+        {
+          "n": 55,
+          "zh": "定义 `generate_single_dataset()`，生成一个样本对应的多组问答。",
+          "en": "Define `generate_single_dataset()` to generate multiple QA pairs for one sample."
+        },
+        {
+          "n": 56,
+          "zh": "若 `SEQ_LEN is None` → 随机选择当前序列长度。",
+          "en": "If `SEQ_LEN is None` → choose the current sequence length randomly."
+        },
+        {
+          "n": 57,
+          "zh": "采样 `[0, 1)` 均匀随机数 → `p`。",
+          "en": "Sample a uniform random number in `[0, 1)` → `p`."
+        },
+        {
+          "n": 58,
+          "zh": "若 `p > 0.4` → 采用固定长度分支。",
+          "en": "If `p > 0.4` → take the fixed-length branch."
+        },
+        {
+          "n": 59,
+          "zh": "`current_seq_len` 设为 `256`。",
+          "en": "Set `current_seq_len` to `256`."
+        },
+        {
+          "n": 60,
+          "zh": "否则若 `p > 0.1` 或禁用极端长度 → 采用常规随机长度分支。",
+          "en": "Else if `p > 0.1` or extreme lengths are disabled → take the regular random-length branch."
+        },
+        {
+          "n": 61,
+          "zh": "从 `[64, 1024]` 含端点随机取整数 → `current_seq_len`。",
+          "en": "Sample an inclusive random integer from `[64, 1024]` → `current_seq_len`."
+        },
+        {
+          "n": 62,
+          "zh": "否则若 `p > 0.05` → 采用短序列分支。",
+          "en": "Else if `p > 0.05` → take the short-sequence branch."
+        },
+        {
+          "n": 63,
+          "zh": "从 `[5, 64]` 含端点随机取整数 → `current_seq_len`。",
+          "en": "Sample an inclusive random integer from `[5, 64]` → `current_seq_len`."
+        },
+        {
+          "n": 64,
+          "zh": "否则 → 采用长序列分支。",
+          "en": "Otherwise → take the long-sequence branch."
+        },
+        {
+          "n": 65,
+          "zh": "从 `[1024, 4096]` 含端点随机取整数 → `current_seq_len`。",
+          "en": "Sample an inclusive random integer from `[1024, 4096]` → `current_seq_len`."
+        },
+        {
+          "n": 66,
+          "zh": "否则，即 `SEQ_LEN` 非 `None` → 使用配置长度。",
+          "en": "Otherwise, meaning `SEQ_LEN` is not `None` → use the configured length."
+        },
+        {
+          "n": 67,
+          "zh": "将 `SEQ_LEN` 赋给 `current_seq_len`。",
+          "en": "Assign `SEQ_LEN` to `current_seq_len`."
+        }
+      ]
+    },
+    {
+      "start": 68,
+      "end": 75,
+      "summary_zh": "随机生成序列属性与数值，再按配置编码时间序列。",
+      "summary_en": "Randomly generate series attributes and values, then encode the time series as configured.",
+      "lines": [
+        {
+          "n": 69,
+          "zh": "步骤：选择指标属性并生成时间序列。",
+          "en": "Step: choose metric attributes and generate the time series."
+        },
+        {
+          "n": 70,
+          "zh": "用全局整体属性、变化属性及 `current_seq_len` 随机生成 `attribute_pool`。",
+          "en": "Randomly generate `attribute_pool` from global overall attributes, change attributes, and `current_seq_len`."
+        },
+        {
+          "n": 71,
+          "zh": "依据属性池生成 `timeseries`，并接收补充数值细节后的新 `attribute_pool`。",
+          "en": "Generate `timeseries` from the attribute pool and receive the new `attribute_pool` enriched with numeric details."
+        },
+        {
+          "n": 73,
+          "zh": "标注标量时间序列编码步骤。",
+          "en": "Mark the scalar time-series encoding step."
+        },
+        {
+          "n": 74,
+          "zh": "按 `ENCODING_METHOD` 编码 → 缩放序列 `scaled_timeseries`、提示片段 `cur_ts_prompt`，并丢弃第三项元数据。",
+          "en": "Encode with `ENCODING_METHOD` → `scaled_timeseries` and prompt fragment `cur_ts_prompt`, discarding the third metadata value."
+        }
+      ]
+    },
+    {
+      "start": 76,
+      "end": 85,
+      "summary_zh": "构造公共指令，并生成不含及包含统计值的整体描述问答。",
+      "summary_en": "Build the shared instruction and create overall-description QA pairs without and with statistics.",
+      "lines": [
+        {
+          "n": 76,
+          "zh": "标注开始生成问答。",
+          "en": "Mark the start of QA generation."
+        },
+        {
+          "n": 77,
+          "zh": "拼接序列长度与 `cur_ts_prompt` → 公共 `instruction`。",
+          "en": "Combine sequence length and `cur_ts_prompt` → shared `instruction`."
+        },
+        {
+          "n": 78,
+          "zh": "初始化空问题列表 `questions` 与空答案列表 `answers`。",
+          "en": "Initialize empty question list `questions` and empty answer list `answers`."
+        },
+        {
+          "n": 79,
+          "zh": "步骤 1：生成整体形态描述问答。",
+          "en": "Step 1: generate the overall-shape description QA pair."
+        },
+        {
+          "n": 80,
+          "zh": "追加问题：从周期性、趋势、局部特征、频率与噪声角度分析序列。",
+          "en": "Append a question asking for analysis of periodicity, trend, local characteristics, frequency, and noise."
+        },
+        {
+          "n": 81,
+          "zh": "追加 `attribute_to_text(..., generate_values=False)` 生成的整体描述答案，不含统计值。",
+          "en": "Append the overall-description answer from `attribute_to_text(..., generate_values=False)`, excluding statistics."
+        },
+        {
+          "n": 83,
+          "zh": "步骤 2：生成同时包含整体形态与数值的描述问答。",
+          "en": "Step 2: generate a description QA pair containing both overall shape and values."
+        },
+        {
+          "n": 84,
+          "zh": "追加问题：分析相同属性，并给出每 16 点近似均值及保留两位小数的最大、最小值。",
+          "en": "Append a question requesting the same attributes plus approximate means per 16 points and maximum/minimum values rounded to two decimals."
+        },
+        {
+          "n": 85,
+          "zh": "追加 `attribute_to_text(..., generate_values=True)` 生成的答案，包含统计值。",
+          "en": "Append the answer from `attribute_to_text(..., generate_values=True)`, including statistics."
+        }
+      ]
+    },
+    {
+      "start": 86,
+      "end": 92,
+      "summary_zh": "逐个局部变化构造带位置扰动的确认问题及肯定答案。",
+      "summary_en": "Build confirmation questions with perturbed positions and affirmative answers for each local change.",
+      "lines": [
+        {
+          "n": 87,
+          "zh": "步骤 3：为每个局部变化生成原因说明问答。",
+          "en": "Step 3: generate explanatory QA pairs for each local change."
+        },
+        {
+          "n": 88,
+          "zh": "循环遍历 `attribute_pool['local']` 中的每个 `local_char`。",
+          "en": "Loop over each `local_char` in `attribute_pool['local']`."
+        },
+        {
+          "n": 89,
+          "zh": "将变化起点加上 `[-5, 5]` 随机偏移并夹到有效范围 → `question_position`。",
+          "en": "Add a random offset in `[-5, 5]` to the change start and clamp it → `question_position`."
+        },
+        {
+          "n": 90,
+          "zh": "追加问题：询问 `question_position` 附近是否开始出现局部特征波动。",
+          "en": "Append a question asking whether a local characteristic fluctuation starts near `question_position`."
+        },
+        {
+          "n": 91,
+          "zh": "追加肯定答案：拼接固定前缀与 `local_char['detail']`。",
+          "en": "Append an affirmative answer combining the fixed prefix with `local_char['detail']`."
+        }
+      ]
+    },
+    {
+      "start": 93,
+      "end": 103,
+      "summary_zh": "采样远离变化点的反例问答，并追加属性 JSON 输出问答。",
+      "summary_en": "Sample negative QA examples far from change points and append an attribute-JSON output QA pair.",
+      "lines": [
+        {
+          "n": 93,
+          "zh": "步骤 4：随机选取非变化点并提问。",
+          "en": "Step 4: randomly select non-change points and ask about them."
+        },
+        {
+          "n": 94,
+          "zh": "提取所有局部特征的 `position_start` → `all_change_positions`。",
+          "en": "Extract every local feature's `position_start` → `all_change_positions`."
+        },
+        {
+          "n": 95,
+          "zh": "循环 3 次，每次尝试采样一个反例位置。",
+          "en": "Loop three times, attempting to sample one negative-example position per iteration."
+        },
+        {
+          "n": 96,
+          "zh": "从 `[0, current_seq_len - 1]` 含端点随机取 `point`。",
+          "en": "Sample `point` as an inclusive random integer in `[0, current_seq_len - 1]`."
+        },
+        {
+          "n": 97,
+          "zh": "若 `point` 与所有变化起点的距离均 `>= 50` → 接受该反例。",
+          "en": "If `point` is at least 50 positions from every change start → accept the negative example."
+        },
+        {
+          "n": 98,
+          "zh": "追加问题：询问 `point` 附近是否开始出现局部特征波动。",
+          "en": "Append a question asking whether a local characteristic fluctuation starts near `point`."
+        },
+        {
+          "n": 99,
+          "zh": "追加否定答案：说明未在 `point` 附近发现此类波动。",
+          "en": "Append a negative answer stating that no such fluctuation was found near `point`."
+        },
+        {
+          "n": 101,
+          "zh": "步骤 5：生成 JSON 格式化问答。",
+          "en": "Step 5: generate the JSON-formatting QA pair."
+        },
+        {
+          "n": 102,
+          "zh": "追加问题：要求以 JSON 输出周期、趋势、局部特征、频率及噪声字段。",
+          "en": "Append a question requesting JSON output with periodicity, trend, local-characteristic, frequency, and noise fields."
+        },
+        {
+          "n": 103,
+          "zh": "追加 `attribute_pool_to_json(attribute_pool)` 生成的 JSON 答案。",
+          "en": "Append the JSON answer produced by `attribute_pool_to_json(attribute_pool)`."
+        }
+      ]
+    },
+    {
+      "start": 104,
+      "end": 116,
+      "summary_zh": "将问题答案配对，组装含原始与编码序列的记录列表。",
+      "summary_en": "Pair questions with answers and assemble records containing encoded and original series.",
+      "lines": [
+        {
+          "n": 105,
+          "zh": "标注开始组装最终结果。",
+          "en": "Mark the start of final-result assembly."
+        },
+        {
+          "n": 106,
+          "zh": "初始化空结果列表 `result`。",
+          "en": "Initialize empty result list `result`."
+        },
+        {
+          "n": 107,
+          "zh": "循环配对 `questions` 与 `answers`，依次得到 `q`、`a`。",
+          "en": "Loop over paired `questions` and `answers`, yielding `q` and `a`."
+        },
+        {
+          "n": 108,
+          "zh": "向 `result` 追加新记录对象 `{`。",
+          "en": "Append a new record object to `result` `{`."
+        },
+        {
+          "n": 109,
+          "zh": "字段 `instruction` ← 公共指令 `instruction`。",
+          "en": "Field `instruction` ← shared `instruction`."
+        },
+        {
+          "n": 110,
+          "zh": "字段 `question` ← 当前问题 `q`。",
+          "en": "Field `question` ← current question `q`."
+        },
+        {
+          "n": 111,
+          "zh": "字段 `answer` ← 当前答案 `a`。",
+          "en": "Field `answer` ← current answer `a`."
+        },
+        {
+          "n": 112,
+          "zh": "字段 `timeseries` ← 仅含 `scaled_timeseries` 的单元素列表。",
+          "en": "Field `timeseries` ← one-element list containing only `scaled_timeseries`."
+        },
+        {
+          "n": 113,
+          "zh": "字段 `original_timeseries` ← 仅含原始 `timeseries` 的单元素列表。",
+          "en": "Field `original_timeseries` ← one-element list containing only the original `timeseries`."
+        },
+        {
+          "n": 114,
+          "zh": "用 `}` 结束记录对象，用 `)` 结束 `result.append` 调用。",
+          "en": "Close the record object with `}` and the `result.append` call with `)`."
+        },
+        {
+          "n": 116,
+          "zh": "返回记录列表 `result`。",
+          "en": "Return the record list `result`."
+        }
+      ]
+    },
+    {
+      "start": 117,
+      "end": 130,
+      "summary_zh": "作为脚本运行时创建输出目录，并循环重试生成单个样本。",
+      "summary_en": "When run as a script, create the output directory and repeatedly generate individual samples.",
+      "lines": [
+        {
+          "n": 119,
+          "zh": "若当前模块是程序入口 `__main__` → 执行数据写出流程。",
+          "en": "If the current module is the `__main__` entry point → run the data-writing workflow."
+        },
+        {
+          "n": 120,
+          "zh": "创建 `OUTPUT_PATH` 的父目录；目录已存在也不报错。",
+          "en": "Create the parent directory of `OUTPUT_PATH`; do not fail if it already exists."
+        },
+        {
+          "n": 121,
+          "zh": "以文本写模式打开 `OUTPUT_PATH` → 文件对象 `f`。",
+          "en": "Open `OUTPUT_PATH` in text-write mode → file object `f`."
+        },
+        {
+          "n": 122,
+          "zh": "创建总量为 `NUM_DATA`、描述为 `Generating` 的进度条 `t`。",
+          "en": "Create progress bar `t` with total `NUM_DATA` and description `Generating`."
+        },
+        {
+          "n": 123,
+          "zh": "初始化已写出问答数 `cnt = 0`。",
+          "en": "Initialize written QA count `cnt = 0`."
+        },
+        {
+          "n": 124,
+          "zh": "无限循环，直到达到目标样本数后显式退出。",
+          "en": "Loop indefinitely until explicitly exiting after the target sample count is reached."
+        },
+        {
+          "n": 125,
+          "zh": "尝试执行单样本生成，捕获指定的随机生成异常。",
+          "en": "Try generating one sample, catching specified random-generation exceptions."
+        },
+        {
+          "n": 126,
+          "zh": "调用 `generate_single_dataset()` → `result`。",
+          "en": "Call `generate_single_dataset()` → `result`."
+        },
+        {
+          "n": 127,
+          "zh": "若抛出 `ValueError` → 捕获为 `err`。",
+          "en": "If `ValueError` is raised → catch it as `err`."
+        },
+        {
+          "n": 128,
+          "zh": "跳过本次结果，回到循环重新生成。",
+          "en": "Skip this result and return to the loop to regenerate."
+        },
+        {
+          "n": 129,
+          "zh": "若抛出 `IndexError` → 捕获为 `err`。",
+          "en": "If `IndexError` is raised → catch it as `err`."
+        },
+        {
+          "n": 130,
+          "zh": "跳过本次结果，回到循环重新生成。",
+          "en": "Skip this result and return to the loop to regenerate."
+        }
+      ]
+    },
+    {
+      "start": 131,
+      "end": 142,
+      "summary_zh": "把问答记录转换为训练格式写入 JSONL，直到达到目标数量。",
+      "summary_en": "Convert QA records to training format and write JSONL until the target count is reached.",
+      "lines": [
+        {
+          "n": 131,
+          "zh": "循环遍历当前样本的每条 `result` 记录 → `item`。",
+          "en": "Loop over each record in the current sample's `result` → `item`."
+        },
+        {
+          "n": 132,
+          "zh": "把 `item` 重建为训练记录对象 `{`。",
+          "en": "Rebuild `item` as a training-record object `{`."
+        },
+        {
+          "n": 133,
+          "zh": "`input` ← 去掉指令末字符后拼接 `. ` 与当前问题。",
+          "en": "`input` ← instruction without its final character, followed by `. ` and the current question."
+        },
+        {
+          "n": 134,
+          "zh": "`output` ← 当前记录的 `answer`。",
+          "en": "`output` ← current record's `answer`."
+        },
+        {
+          "n": 135,
+          "zh": "`timeseries` ← 将编码序列递归转换为数值列表。",
+          "en": "`timeseries` ← encoded series recursively converted to numeric lists."
+        },
+        {
+          "n": 136,
+          "zh": "保留注释代码：若启用，会把原始序列逐项转为列表；当前不写入该字段。",
+          "en": "Commented-out code: if enabled, it would convert each original series to a list; this field is currently not written."
+        },
+        {
+          "n": 137,
+          "zh": "`}` 结束训练记录对象。",
+          "en": "`}` closes the training-record object."
+        },
+        {
+          "n": 138,
+          "zh": "将 `item` 转为保留非 ASCII 字符的 JSON，追加换行后写入 `f`。",
+          "en": "Convert `item` to non-ASCII-preserving JSON, append a newline, and write it to `f`."
+        },
+        {
+          "n": 139,
+          "zh": "进度条 `t` 前进一步，对应当前问答记录。",
+          "en": "Advance progress bar `t` by one step for the current QA record."
+        },
+        {
+          "n": 140,
+          "zh": "`cnt` +1。",
+          "en": "Increment `cnt` by 1."
+        },
+        {
+          "n": 141,
+          "zh": "若 `cnt >= NUM_DATA` → 已生成足够问答。",
+          "en": "If `cnt >= NUM_DATA` → enough QA records have been generated."
+        },
+        {
+          "n": 142,
+          "zh": "`break` 结束无限生成循环。",
+          "en": "`break` ends the infinite generation loop."
+        }
+      ]
+    }
+  ]
+}

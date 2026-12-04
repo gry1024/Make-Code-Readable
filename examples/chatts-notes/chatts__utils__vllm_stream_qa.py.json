@@ -1,0 +1,576 @@
+{
+  "file": "chatts/utils/vllm_stream_qa.py",
+  "language": "python",
+  "note_zh": "ChatTS 的交互式命令行。它从问题中取出时间序列，把数值和对应的文本占位符交给 vLLM，再把回答逐段写到终端。",
+  "note_en": "An interactive ChatTS terminal session. It separates numeric series from a question, sends the arrays and matching text placeholders to vLLM, and streams the answer to stdout.",
+  "blocks": [
+    {
+      "start": 1,
+      "end": 13,
+      "summary_zh": "声明源码版权、MIT 许可证及按“原样”分发的免责条款。",
+      "summary_en": "Declare copyright, the MIT License, and the as-is distribution disclaimer.",
+      "lines": [
+        {
+          "n": 1,
+          "zh": "标注 2025 年版权归清华大学与字节跳动所有。",
+          "en": "Mark the 2025 copyright as belonging to Tsinghua University and ByteDance."
+        },
+        {
+          "n": 2,
+          "zh": "`#` 作为许可证空注释行。",
+          "en": "`#` marks a blank license comment line."
+        },
+        {
+          "n": 3,
+          "zh": "声明采用 MIT 许可证（“License”）。",
+          "en": "Declare use of the MIT License (the \"License\")."
+        },
+        {
+          "n": 4,
+          "zh": "若未遵守许可证 → 不得使用本文件。",
+          "en": "If the License is not followed → this file may not be used."
+        },
+        {
+          "n": 5,
+          "zh": "获取许可证副本 → 参见下方地址。",
+          "en": "Obtain a copy of the License → see the address below."
+        },
+        {
+          "n": 6,
+          "zh": "`#` 作为许可证空注释行。",
+          "en": "`#` marks a blank license comment line."
+        },
+        {
+          "n": 7,
+          "zh": "许可证地址 → `https://opensource.org/license/mit`。",
+          "en": "License address → `https://opensource.org/license/mit`."
+        },
+        {
+          "n": 8,
+          "zh": "`#` 作为许可证空注释行。",
+          "en": "`#` marks a blank license comment line."
+        },
+        {
+          "n": 9,
+          "zh": "除非适用法律要求或另有书面约定，否则适用以下分发条件。",
+          "en": "Unless required by applicable law or agreed in writing, the following distribution terms apply."
+        },
+        {
+          "n": 10,
+          "zh": "软件按“原样”分发。",
+          "en": "Distribute the software on an \"AS IS\" basis."
+        },
+        {
+          "n": 11,
+          "zh": "不提供任何明示或默示的保证或条件。",
+          "en": "Provide no warranties or conditions, express or implied."
+        },
+        {
+          "n": 12,
+          "zh": "权限的具体措辞 → 参见许可证。",
+          "en": "For the specific language governing permissions → see the License."
+        },
+        {
+          "n": 13,
+          "zh": "限制的具体措辞 → 同样参见许可证。",
+          "en": "For the specific language governing limitations → likewise see the License."
+        }
+      ]
+    },
+    {
+      "start": 14,
+      "end": 19,
+      "summary_zh": "注明 vLLM 版本、测试状态、模块注册顺序及运行示例。",
+      "summary_en": "State the vLLM version, beta status, module registration order, and usage example.",
+      "lines": [
+        {
+          "n": 15,
+          "zh": "要求安装 `vllm==0.8.5`。",
+          "en": "Require `vllm==0.8.5` to be installed."
+        },
+        {
+          "n": 16,
+          "zh": "标记为 beta 版本 → 后续可能变化。",
+          "en": "Mark this as a beta version → it may change later."
+        },
+        {
+          "n": 17,
+          "zh": "先导入 `chatts.vllm.chatts_vllm` → 注册自定义 ChatTS 模块与多模态处理器。",
+          "en": "Import `chatts.vllm.chatts_vllm` first → register the custom ChatTS module and multimodal processor."
+        },
+        {
+          "n": 18,
+          "zh": "注释给出的用法 → `python3 -m chatts.utils.inference_tsmllm_vllm`。",
+          "en": "Usage given in the comment → `python3 -m chatts.utils.inference_tsmllm_vllm`."
+        }
+      ]
+    },
+    {
+      "start": 20,
+      "end": 27,
+      "summary_zh": "导入异步执行、文本解析、数组处理与 vLLM 推理依赖。",
+      "summary_en": "Import dependencies for async execution, text parsing, arrays, and vLLM inference.",
+      "lines": [
+        {
+          "n": 20,
+          "zh": "导入 `asyncio`。",
+          "en": "Import `asyncio`."
+        },
+        {
+          "n": 21,
+          "zh": "导入 `time`。",
+          "en": "Import `time`."
+        },
+        {
+          "n": 22,
+          "zh": "导入 `re`。",
+          "en": "Import `re`."
+        },
+        {
+          "n": 23,
+          "zh": "导入 `json`。",
+          "en": "Import `json`."
+        },
+        {
+          "n": 24,
+          "zh": "导入 `numpy` 并命名为 `np`。",
+          "en": "Import `numpy` as `np`."
+        },
+        {
+          "n": 25,
+          "zh": "从 `vllm` 导入 `AsyncLLMEngine`、`AsyncEngineArgs` 与 `SamplingParams`。",
+          "en": "Import `AsyncLLMEngine`, `AsyncEngineArgs`, and `SamplingParams` from `vllm`."
+        },
+        {
+          "n": 26,
+          "zh": "从 `loguru` 导入 `logger`。",
+          "en": "Import `logger` from `loguru`."
+        }
+      ]
+    },
+    {
+      "start": 28,
+      "end": 33,
+      "summary_zh": "配置模型路径、时间序列开关、上下文长度与张量并行度。",
+      "summary_en": "Configure the model path, time-series switch, context length, and tensor parallelism.",
+      "lines": [
+        {
+          "n": 28,
+          "zh": "配置段开始。",
+          "en": "Start the configuration section."
+        },
+        {
+          "n": 29,
+          "zh": "`MODEL_PATH` ← 占位符 `'[CHATTS_MODEL_PATH]'` → 替换为实际模型路径。",
+          "en": "Set `MODEL_PATH` ← the placeholder `'[CHATTS_MODEL_PATH]'` → replace it with the actual model path."
+        },
+        {
+          "n": 30,
+          "zh": "`ENABLE_TS` ← `True` → 启用时间序列输入。",
+          "en": "Set `ENABLE_TS` ← `True` → enable time-series input."
+        },
+        {
+          "n": 31,
+          "zh": "`MAX_MODEL_LEN` ← `12000`。",
+          "en": "Set `MAX_MODEL_LEN` ← `12000`."
+        },
+        {
+          "n": 32,
+          "zh": "`TENSOR_PARALLEL` ← `2`。",
+          "en": "Set `TENSOR_PARALLEL` ← `2`."
+        }
+      ]
+    },
+    {
+      "start": 34,
+      "end": 40,
+      "summary_zh": "按时间序列开关注册模块、构造引擎参数并创建异步引擎。",
+      "summary_en": "Register modules, build engine arguments, and create the async engine according to the time-series switch.",
+      "lines": [
+        {
+          "n": 34,
+          "zh": "若 `ENABLE_TS` 为真 → 启用带时间序列的配置 {",
+          "en": "If `ENABLE_TS` is true → use the time-series-enabled configuration {"
+        },
+        {
+          "n": 35,
+          "zh": "导入 `chatts.vllm.chatts_vllm` → 注册自定义 ChatTS 模块与多模态处理器。",
+          "en": "Import `chatts.vllm.chatts_vllm` → register the custom ChatTS module and multimodal processor."
+        },
+        {
+          "n": 36,
+          "zh": "`engine_args` ← 构造 `AsyncEngineArgs`，设置模型、 eager 执行、95% 显存利用、上下文长度、张量并行及远程代码信任，并令每条提示最多含 15 个 `timeseries`。",
+          "en": "Set `engine_args` ← construct `AsyncEngineArgs` with the model, eager execution, 95% GPU-memory utilization, context length, tensor parallelism, and trusted remote code, allowing at most 15 `timeseries` items per prompt."
+        },
+        {
+          "n": 37,
+          "zh": "否则 → 使用不带时间序列限制的配置 {",
+          "en": "Otherwise → use the configuration without a time-series limit {"
+        },
+        {
+          "n": 38,
+          "zh": "`engine_args` ← 构造 `AsyncEngineArgs`，设置模型、eager 执行、95% 显存利用、上下文长度、张量并行及远程代码信任。",
+          "en": "Set `engine_args` ← construct `AsyncEngineArgs` with the model, eager execution, 95% GPU-memory utilization, context length, tensor parallelism, and trusted remote code."
+        },
+        {
+          "n": 39,
+          "zh": "`model` ← `AsyncLLMEngine.from_engine_args(engine_args)`，按参数创建异步引擎。",
+          "en": "Set `model` ← `AsyncLLMEngine.from_engine_args(engine_args)` to create the async engine from these arguments."
+        }
+      ]
+    },
+    {
+      "start": 41,
+      "end": 50,
+      "summary_zh": "提取 `<ts>` 标签内的 JSON 序列，并移除标签间内容。",
+      "summary_en": "Extract JSON series inside `<ts>` tags and remove the content between those tags.",
+      "lines": [
+        {
+          "n": 41,
+          "zh": "定义 `extract_and_remove_ts(s)` {",
+          "en": "Define `extract_and_remove_ts(s)` {"
+        },
+        {
+          "n": 42,
+          "zh": "`pattern` ← 正则 `r'(<ts>)(.*?)(<ts/>)'`，分别捕获开始标签、中间内容与结束标签。",
+          "en": "Set `pattern` ← regex `r'(<ts>)(.*?)(<ts/>)'`, capturing the opening tag, inner content, and closing tag separately."
+        },
+        {
+          "n": 43,
+          "zh": "`logger.warning(...)` 输出传入的原始字符串 `s`。",
+          "en": "Log the original input string `s` with `logger.warning(...)`."
+        },
+        {
+          "n": 44,
+          "zh": "`matches` ← `re.findall(pattern, s)`，找出全部标签匹配。",
+          "en": "Set `matches` ← `re.findall(pattern, s)` to find all tag matches."
+        },
+        {
+          "n": 45,
+          "zh": "循环 `matches` → 对每组第二项 `match[1]` 执行 `json.loads`，组成 `extracted_lists`。",
+          "en": "Loop over `matches` → apply `json.loads` to each group's second item `match[1]` and build `extracted_lists`."
+        },
+        {
+          "n": 46,
+          "zh": "`modified_s` ← `re.sub(pattern, r'\\1\\3', s)` → 保留首尾标签并删除中间内容。",
+          "en": "Set `modified_s` ← `re.sub(pattern, r'\\1\\3', s)` → keep both tags and remove the inner content."
+        },
+        {
+          "n": 48,
+          "zh": "若 `len(extracted_lists) == 0` → 没有提取到序列 {",
+          "en": "If `len(extracted_lists) == 0` → no series were extracted {"
+        },
+        {
+          "n": 49,
+          "zh": "`extracted_lists` ← `None`。",
+          "en": "Set `extracted_lists` ← `None`."
+        },
+        {
+          "n": 50,
+          "zh": "返回 `(modified_s, extracted_lists)`。",
+          "en": "Return `(modified_s, extracted_lists)`."
+        }
+      ]
+    },
+    {
+      "start": 51,
+      "end": 59,
+      "summary_zh": "异步消费模型输出，仅打印新增文本并返回最终回答。",
+      "summary_en": "Consume model output asynchronously, print only new text, and return the final answer.",
+      "lines": [
+        {
+          "n": 52,
+          "end": 54,
+          "zh": "同一次提问只调用一次 model.generate。它返回可异步迭代的结果；previous_text 从空串开始，第一批返回的文字因此会全部显示。",
+          "en": "One call to model.generate creates the result stream for this question. Starting previous_text as an empty string makes the entire first result visible."
+        },
+        {
+          "n": 55,
+          "end": 58,
+          "zh": "vLLM 每次返回从开头到当前的完整回答。假设先收到 “time”，再收到 “time series”，第二次切片从第 4 个字符开始，只打印 “ series”。flush=True 让终端立即显示这段新增文字。",
+          "en": "Each vLLM update contains the whole answer so far. If “time” is followed by “time series”, slicing at offset 4 prints only “ series”. Flushing makes the addition immediately visible."
+        },
+        {
+          "n": 59,
+          "zh": "调用方拿到最后一次返回的完整回答，存入下一轮的对话历史。终端用了增量，历史记录仍保留全文。",
+          "en": "The caller stores the final, complete answer in conversation history for the next turn. Only the terminal output is incremental."
+        }
+      ]
+    },
+    {
+      "start": 60,
+      "end": 80,
+      "summary_zh": "循环读取交互问题，处理退出、清空历史与文件输入命令。",
+      "summary_en": "Read interactive questions in a loop and handle exit, history-clearing, and file-input commands.",
+      "lines": [
+        {
+          "n": 61,
+          "zh": "定义异步 `main()` {",
+          "en": "Define async `main()` {"
+        },
+        {
+          "n": 62,
+          "zh": "`history` ← 空列表。",
+          "en": "Set `history` ← an empty list."
+        },
+        {
+          "n": 63,
+          "zh": "`all_timeseries` ← 空列表。",
+          "en": "Set `all_timeseries` ← an empty list."
+        },
+        {
+          "n": 64,
+          "zh": "无限循环，直至遇到 `break` {",
+          "en": "Loop indefinitely until `break` is reached {"
+        },
+        {
+          "n": 65,
+          "zh": "打印 80 个 `=` 作为分隔线。",
+          "en": "Print 80 `=` characters as a separator."
+        },
+        {
+          "n": 67,
+          "zh": "开始获取用户输入。",
+          "en": "Start getting user input."
+        },
+        {
+          "n": 68,
+          "zh": "`question` ← 读取提示为 `Question: ` 的用户输入。",
+          "en": "Set `question` ← read user input with the prompt `Question: `."
+        },
+        {
+          "n": 69,
+          "zh": "若 `question == 'exit'` → 请求退出 {",
+          "en": "If `question == 'exit'` → request exit {"
+        },
+        {
+          "n": 70,
+          "zh": "`break` 结束主循环。",
+          "en": "`break` ends the main loop."
+        },
+        {
+          "n": 71,
+          "zh": "否则若 `question == 'clear'` → 请求清空 {",
+          "en": "Else if `question == 'clear'` → request clearing {"
+        },
+        {
+          "n": 72,
+          "zh": "`history` ← 空列表。",
+          "en": "Set `history` ← an empty list."
+        },
+        {
+          "n": 73,
+          "zh": "`all_timeseries` ← 空列表。",
+          "en": "Set `all_timeseries` ← an empty list."
+        },
+        {
+          "n": 74,
+          "zh": "打印 `History cleared.`。",
+          "en": "Print `History cleared.`."
+        },
+        {
+          "n": 75,
+          "zh": "`continue` 进入下一轮输入。",
+          "en": "`continue` to the next input iteration."
+        },
+        {
+          "n": 76,
+          "zh": "否则若 `question == 'file'` → 请求从文件读取 {",
+          "en": "Else if `question == 'file'` → request file input {"
+        },
+        {
+          "n": 77,
+          "zh": "以文本读模式打开 `vllm_input.txt` 为 `f` {",
+          "en": "Open `vllm_input.txt` in text-read mode as `f` {"
+        },
+        {
+          "n": 78,
+          "zh": "`question` ← 读取 `f` 的全部内容，并以 `rstrip()` 去除末尾空白。",
+          "en": "Set `question` ← read all of `f` and remove trailing whitespace with `rstrip()`."
+        },
+        {
+          "n": 79,
+          "zh": "`logger.warning(...)` 记录已从文件载入输入。",
+          "en": "Log that input was loaded from the file with `logger.warning(...)`."
+        }
+      ]
+    },
+    {
+      "start": 81,
+      "end": 89,
+      "summary_zh": "解析本轮时间序列，并累积为后续请求的多模态输入。",
+      "summary_en": "Parse this turn's time series and accumulate them as multimodal input for later requests.",
+      "lines": [
+        {
+          "n": 81,
+          "zh": "`input_timeseries` ← `None`。",
+          "en": "Set `input_timeseries` ← `None`."
+        },
+        {
+          "n": 82,
+          "zh": "若 `ENABLE_TS` 为真 → 处理时间序列 {",
+          "en": "If `ENABLE_TS` is true → process time series {"
+        },
+        {
+          "n": 83,
+          "zh": "`question, timeseries` ← `extract_and_remove_ts(question)`，拆分清理后的问题与序列。",
+          "en": "Set `question, timeseries` ← `extract_and_remove_ts(question)` to separate the cleaned question from the series."
+        },
+        {
+          "n": 84,
+          "zh": "若 `timeseries` 非 `None` 且长度大于 `0` → 存在新序列 {",
+          "en": "If `timeseries` is not `None` and its length is greater than `0` → new series exist {"
+        },
+        {
+          "n": 85,
+          "zh": "`logger.warning(...)` 输出新时间序列数量。",
+          "en": "Log the number of new time series with `logger.warning(...)`."
+        },
+        {
+          "n": 86,
+          "zh": "循环 `timeseries` 的 `ts` → 转为 `np.array(ts)`，并扩展追加到 `all_timeseries`。",
+          "en": "Loop over each `ts` in `timeseries` → convert it with `np.array(ts)` and extend `all_timeseries` with the results."
+        },
+        {
+          "n": 87,
+          "zh": "若 `len(all_timeseries) > 0` → 存在累计序列 {",
+          "en": "If `len(all_timeseries) > 0` → accumulated series exist {"
+        },
+        {
+          "n": 88,
+          "zh": "`input_timeseries` ← `all_timeseries.copy()` → 复制当前累计序列。",
+          "en": "Set `input_timeseries` ← `all_timeseries.copy()` → copy the currently accumulated series."
+        }
+      ]
+    },
+    {
+      "start": 90,
+      "end": 103,
+      "summary_zh": "拼接系统消息、历史对话和本轮问题，并组装模型输入。",
+      "summary_en": "Concatenate the system message, conversation history, and current question, then assemble model input.",
+      "lines": [
+        {
+          "n": 90,
+          "zh": "开始应用聊天模板。",
+          "en": "Start applying the chat template."
+        },
+        {
+          "n": 91,
+          "zh": "`prompt` ← 系统消息模板，包含 `<|im_start|>system`、固定助手说明和 `<|im_end|>`。",
+          "en": "Set `prompt` ← the system-message template containing `<|im_start|>system`, the fixed assistant instruction, and `<|im_end|>`."
+        },
+        {
+          "n": 92,
+          "zh": "循环 `history`，逐对取出 `q` 与 `a` {",
+          "en": "Loop over `history`, taking each pair `q` and `a` {"
+        },
+        {
+          "n": 93,
+          "zh": "向 `prompt` 追加由特殊角色标记包围的历史用户问题 `q` 与助手回答 `a`。",
+          "en": "Append the historical user question `q` and assistant answer `a` to `prompt`, wrapped in special role markers."
+        },
+        {
+          "n": 94,
+          "zh": "向 `prompt` 追加带用户标记的本轮 `question`，再以助手开始标记引导生成。",
+          "en": "Append this turn's `question` with user markers to `prompt`, then add the assistant opening marker to prompt generation."
+        },
+        {
+          "n": 96,
+          "zh": "`inputs` ← 新字典 {",
+          "en": "Set `inputs` ← a new dictionary {"
+        },
+        {
+          "n": 97,
+          "zh": "键 `'prompt'` ← `prompt`。",
+          "en": "Set key `'prompt'` ← `prompt`."
+        },
+        {
+          "n": 98,
+          "zh": "`}` 结束 `inputs` 初始字典。",
+          "en": "`}` closes the initial `inputs` dictionary."
+        },
+        {
+          "n": 99,
+          "zh": "若 `input_timeseries` 非 `None` → 附加多模态数据 {",
+          "en": "If `input_timeseries` is not `None` → attach multimodal data {"
+        },
+        {
+          "n": 100,
+          "zh": "`inputs['multi_modal_data']` ← 新字典 {",
+          "en": "Set `inputs['multi_modal_data']` ← a new dictionary {"
+        },
+        {
+          "n": 101,
+          "zh": "键 `'timeseries'` ← `input_timeseries`。",
+          "en": "Set key `'timeseries'` ← `input_timeseries`."
+        },
+        {
+          "n": 102,
+          "zh": "`}` 结束多模态数据字典。",
+          "en": "`}` closes the multimodal-data dictionary."
+        }
+      ]
+    },
+    {
+      "start": 104,
+      "end": 110,
+      "summary_zh": "流式生成并打印回答、保存对话历史，最后启动异步主程序。",
+      "summary_en": "Stream and print the answer, save conversation history, and finally launch the async main program.",
+      "lines": [
+        {
+          "n": 104,
+          "zh": "打印 80 个 `=` 作为分隔线。",
+          "en": "Print 80 `=` characters as a separator."
+        },
+        {
+          "n": 105,
+          "zh": "`response` ← `await generate_streaming(inputs)` → 等待流式生成完成。",
+          "en": "Set `response` ← `await generate_streaming(inputs)` → wait for streaming generation to finish."
+        },
+        {
+          "n": 106,
+          "zh": "换行并打印 `[Answer]: ` 与最终 `response`。",
+          "en": "Print a newline followed by `[Answer]: ` and the final `response`."
+        },
+        {
+          "n": 107,
+          "zh": "将 `(question, response)` 追加到 `history`。",
+          "en": "Append `(question, response)` to `history`."
+        },
+        {
+          "n": 109,
+          "zh": "若 `__name__ == \"__main__\"` → 作为主脚本执行 {",
+          "en": "If `__name__ == \"__main__\"` → execute as the main script {"
+        },
+        {
+          "n": 110,
+          "zh": "`asyncio.run(main())` → 运行异步主函数直至结束。",
+          "en": "Call `asyncio.run(main())` → run the async main function until completion."
+        }
+      ]
+    }
+  ],
+  "symbols": [
+    {
+      "name": "extract_and_remove_ts",
+      "start": 41,
+      "end": 50,
+      "zh": "从问题里取回数值数组，给模型保留原位占位符。",
+      "en": "Extract numeric arrays while preserving their positions as placeholders."
+    },
+    {
+      "name": "generate_streaming",
+      "start": 52,
+      "end": 59,
+      "zh": "把模型的累计文本变成终端只需追加的片段。",
+      "en": "Convert cumulative model output into increments for the terminal."
+    },
+    {
+      "name": "main",
+      "start": 61,
+      "end": 107,
+      "zh": "接收问题、维护多轮历史并提交文本与时间序列。",
+      "en": "Read questions, retain conversation history and submit the text and time series."
+    }
+  ]
+}

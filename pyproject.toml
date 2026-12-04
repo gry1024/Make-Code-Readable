@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "make-code-readable"
+version = "0.1.0"
+description = "Build an offline repository map and bilingual source reader"
+requires-python = ">=3.10"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "licenses/*.txt"]
+
+[project.optional-dependencies]
+tutorial = ["pocketflow>=0.0.1,<0.1", "PyYAML>=6,<7"]
+
+[project.scripts]
+mcr = "mcr.__main__:main"
+
+[tool.setuptools]
+packages = ["mcr"]
+
+[tool.setuptools.package-data]
+mcr = ["viewer/*.css", "viewer/*.html", "viewer/*.js", "viewer/vendor/*"]

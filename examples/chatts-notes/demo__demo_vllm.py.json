@@ -1,0 +1,301 @@
+{
+  "file": "demo/demo_vllm.py",
+  "language": "python",
+  "note_zh": "",
+  "note_en": "",
+  "blocks": [
+    {
+      "start": 1,
+      "end": 17,
+      "summary_zh": "声明 MIT 许可证并列出本地推理的运行要求",
+      "summary_en": "State the MIT license and list requirements for local inference.",
+      "lines": [
+        {
+          "n": 1,
+          "zh": "声明 2024 年清华大学与字节跳动的版权。",
+          "en": "Declare the 2024 copyright of Tsinghua University and ByteDance."
+        },
+        {
+          "n": 2,
+          "zh": "`#` 作为许可证注释的分隔线。",
+          "en": "`#` acts as a separator in the license comment."
+        },
+        {
+          "n": 3,
+          "zh": "声明本文件采用 MIT 许可证。",
+          "en": "State that this file uses the MIT License."
+        },
+        {
+          "n": 4,
+          "zh": "限制：仅可在遵守许可证时使用本文件。",
+          "en": "Restrict use of this file to compliance with the License."
+        },
+        {
+          "n": 5,
+          "zh": "引出许可证副本的获取地址。",
+          "en": "Introduce where to obtain a copy of the License."
+        },
+        {
+          "n": 6,
+          "zh": "`#` 分隔许可证说明与网址。",
+          "en": "`#` separates the license text from its URL."
+        },
+        {
+          "n": 7,
+          "zh": "给出许可证地址 `https://opensource.org/license/mit`。",
+          "en": "Give the license URL `https://opensource.org/license/mit`."
+        },
+        {
+          "n": 8,
+          "zh": "`#` 分隔许可证网址与后续条款。",
+          "en": "`#` separates the license URL from the following terms."
+        },
+        {
+          "n": 9,
+          "zh": "除非适用法律要求或另有书面约定：",
+          "en": "Unless required by applicable law or agreed in writing:"
+        },
+        {
+          "n": 10,
+          "zh": "软件按「原样」分发。",
+          "en": "Distribute the software on an `AS IS` basis."
+        },
+        {
+          "n": 11,
+          "zh": "不提供任何明示或默示的担保或条件。",
+          "en": "Provide no warranties or conditions, express or implied."
+        },
+        {
+          "n": 12,
+          "zh": "各语言下的权限以许可证为准。",
+          "en": "Defer to the License for language-specific permissions."
+        },
+        {
+          "n": 13,
+          "zh": "责任限制同样以许可证为准。",
+          "en": "Defer to the License for limitations as well."
+        },
+        {
+          "n": 15,
+          "zh": "要求安装 `vllm==0.8.5`。",
+          "en": "Require installation of `vllm==0.8.5`."
+        },
+        {
+          "n": 16,
+          "zh": "给出启动命令：设置多进程方式为 `spawn`、允许不安全序列化，再运行 `demo.demo_vllm`。",
+          "en": "Give the launch command: set multiprocessing to `spawn`, allow insecure serialization, then run `demo.demo_vllm`."
+        },
+        {
+          "n": 17,
+          "zh": "要求先导入 `chatts.vllm.chatts_vllm` → 注册 ChatTS 自定义模块与多模态处理器。",
+          "en": "Require importing `chatts.vllm.chatts_vllm` first → register the custom ChatTS module and multimodal processor."
+        }
+      ]
+    },
+    {
+      "start": 18,
+      "end": 27,
+      "summary_zh": "注册自定义模块、导入依赖并设置模型配置",
+      "summary_en": "Register custom modules, import dependencies, and set model configuration.",
+      "lines": [
+        {
+          "n": 18,
+          "zh": "`import chatts.vllm.chatts_vllm` → 执行导入副作用以完成自定义注册。",
+          "en": "`import chatts.vllm.chatts_vllm` → trigger import side effects to complete custom registration."
+        },
+        {
+          "n": 20,
+          "zh": "从 `vllm` 引入 `LLM` 与 `SamplingParams`。",
+          "en": "Import `LLM` and `SamplingParams` from `vllm`."
+        },
+        {
+          "n": 21,
+          "zh": "`import numpy as np` → 引入数值数组工具。",
+          "en": "`import numpy as np` → import numerical array tools."
+        },
+        {
+          "n": 24,
+          "zh": "标记配置段。",
+          "en": "Mark the configuration section."
+        },
+        {
+          "n": 25,
+          "zh": "`MODEL_PATH` = `./ckpt` → 指定本地模型目录。",
+          "en": "`MODEL_PATH` = `./ckpt` → set the local model directory."
+        },
+        {
+          "n": 26,
+          "zh": "`ctx_length` = `6000` → 设置上下文长度。",
+          "en": "`ctx_length` = `6000` → set the context length."
+        }
+      ]
+    },
+    {
+      "start": 28,
+      "end": 38,
+      "summary_zh": "载入 vLLM 模型并准备两条序列的采样坐标",
+      "summary_en": "Load the vLLM model and prepare sample coordinates for two series.",
+      "lines": [
+        {
+          "n": 29,
+          "zh": "标记使用 vLLM 载入模型。",
+          "en": "Mark model loading with vLLM."
+        },
+        {
+          "n": 30,
+          "zh": "`language_model` = 创建 `LLM`：载入 `MODEL_PATH`，信任远程代码，最大长度为 `ctx_length`；使用单卡并行、显存占比 `0.95`，每个提示最多 `50` 条时序。",
+          "en": "`language_model` = create an `LLM`: load `MODEL_PATH`, trust remote code, and cap length at `ctx_length`; use one-way tensor parallelism, GPU memory utilization `0.95`, and at most `50` time series per prompt."
+        },
+        {
+          "n": 32,
+          "zh": "标记时序数据载入段。",
+          "en": "Mark the time-series data loading section."
+        },
+        {
+          "n": 33,
+          "zh": "`SEQ_LEN_1` = `256` → 设置第一条序列长度。",
+          "en": "`SEQ_LEN_1` = `256` → set the first series length."
+        },
+        {
+          "n": 34,
+          "zh": "`SEQ_LEN_2` = `1000` → 设置第二条序列长度。",
+          "en": "`SEQ_LEN_2` = `1000` → set the second series length."
+        },
+        {
+          "n": 36,
+          "zh": "`x1` = `np.arange(SEQ_LEN_1)` → 生成 `0..255` 的采样坐标。",
+          "en": "`x1` = `np.arange(SEQ_LEN_1)` → generate sample coordinates `0..255`."
+        },
+        {
+          "n": 37,
+          "zh": "`x2` = `np.arange(SEQ_LEN_2)` → 生成 `0..999` 的采样坐标。",
+          "en": "`x2` = `np.arange(SEQ_LEN_2)` → generate sample coordinates `0..999`."
+        }
+      ]
+    },
+    {
+      "start": 39,
+      "end": 49,
+      "summary_zh": "生成突变与尖峰信号并组装多模态时序数据",
+      "summary_en": "Generate drop and spike signals and assemble multimodal series data.",
+      "lines": [
+        {
+          "n": 39,
+          "zh": "标记 `TS1`：带突然下降的简单正弦信号。",
+          "en": "Mark `TS1`: a simple sine signal with a sudden decrease."
+        },
+        {
+          "n": 40,
+          "zh": "`ts1` = `sin(x1 / 10) * 5.0` → 生成振幅为 `5` 的正弦序列。",
+          "en": "`ts1` = `sin(x1 / 10) * 5.0` → generate a sine series with amplitude `5`."
+        },
+        {
+          "n": 41,
+          "zh": "`ts1[103:]` 每项 `-10.0` → 从索引 `103` 起制造阶跃下降。",
+          "en": "Subtract `10.0` from every item in `ts1[103:]` → create a step drop from index `103`."
+        },
+        {
+          "n": 43,
+          "zh": "标记 `TS2`：带上冲尖峰的增长趋势。",
+          "en": "Mark `TS2`: an increasing trend with an upward spike."
+        },
+        {
+          "n": 44,
+          "zh": "`ts2` = `x2 * 0.01` → 生成线性增长序列。",
+          "en": "`ts2` = `x2 * 0.01` → generate a linearly increasing series."
+        },
+        {
+          "n": 45,
+          "zh": "`ts2[100]` +`10.0` → 在索引 `100` 制造向上尖峰。",
+          "en": "Add `10.0` to `ts2[100]` → create an upward spike at index `100`."
+        },
+        {
+          "n": 46,
+          "zh": "构造 `prompt`：声明两条序列及长度、插入时序占位符，并要求先分析局部变化再比较发生时间。",
+          "en": "Build `prompt`: declare both series and lengths, insert time-series placeholders, and request local-change analysis followed by a timing comparison."
+        },
+        {
+          "n": 47,
+          "zh": "重写 `prompt`：用换行分隔系统角色、用户消息和助手起始标记，套用对话模板。",
+          "en": "Rewrite `prompt`: separate system and user messages plus the assistant start marker with newlines to apply the chat template."
+        },
+        {
+          "n": 49,
+          "zh": "`mm_data` = `{timeseries: [ts1.tolist(), ts2.tolist()]}` → 将两条数组转为列表并归入时序字段。",
+          "en": "`mm_data` = `{timeseries: [ts1.tolist(), ts2.tolist()]}` → convert both arrays to lists under the time-series field."
+        }
+      ]
+    },
+    {
+      "start": 50,
+      "end": 59,
+      "summary_zh": "构造并复制百份输入后执行批量生成推理",
+      "summary_en": "Build and replicate one hundred inputs, then run batched generation.",
+      "lines": [
+        {
+          "n": 50,
+          "zh": "`inputs` = `{` 开始单条推理输入字典。",
+          "en": "`inputs` = `{` opens a single inference-input dictionary."
+        },
+        {
+          "n": 51,
+          "zh": "`prompt` = 对话模板字符串 → 设置文本输入。",
+          "en": "`prompt` = the chat-template string → set the text input."
+        },
+        {
+          "n": 52,
+          "zh": "`multi_modal_data` = `mm_data` → 挂接多模态时序输入。",
+          "en": "`multi_modal_data` = `mm_data` → attach the multimodal time-series input."
+        },
+        {
+          "n": 53,
+          "zh": "`}` 结束单条推理输入字典。",
+          "en": "`}` closes the single inference-input dictionary."
+        },
+        {
+          "n": 55,
+          "zh": "标记待办：测试批量推理速度。",
+          "en": "Mark a TODO: test batch inference speed."
+        },
+        {
+          "n": 56,
+          "zh": "`inputs` = `[inputs] * 100` → 将同一输入字典复制为 `100` 项列表。",
+          "en": "`inputs` = `[inputs] * 100` → replicate the same input dictionary into a `100`-item list."
+        },
+        {
+          "n": 58,
+          "zh": "标记推理段。",
+          "en": "Mark the inference section."
+        },
+        {
+          "n": 59,
+          "zh": "`outputs` = `language_model.generate(inputs, SamplingParams(max_tokens=300))` → 批量生成，每条最多 `300` 个令牌。",
+          "en": "`outputs` = `language_model.generate(inputs, SamplingParams(max_tokens=300))` → generate in batch with at most `300` tokens each."
+        }
+      ]
+    },
+    {
+      "start": 60,
+      "end": 63,
+      "summary_zh": "循环读取每项推理结果并打印首个候选文本",
+      "summary_en": "Loop through inference results and print each first candidate text.",
+      "lines": [
+        {
+          "n": 61,
+          "zh": "循环 `outputs`，逐项取为 `o` {",
+          "en": "Loop over `outputs`, taking each item as `o` {"
+        },
+        {
+          "n": 62,
+          "zh": "`generated_text` = `o.outputs[0].text` → 取当前结果的首个候选文本。",
+          "en": "`generated_text` = `o.outputs[0].text` → take the current result's first candidate text."
+        },
+        {
+          "n": 63,
+          "zh": "打印 `generated_text`。",
+          "en": "Print `generated_text`."
+        }
+      ]
+    }
+  ]
+}

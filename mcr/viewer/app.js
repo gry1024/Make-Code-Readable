@@ -143,6 +143,15 @@
     $("overview-btn").setAttribute("aria-current", state.view === "repository" ? "page" : "false");
     $("repo-name").textContent = DATA.repo;
 
+    const filter = $("file-filter");
+    filter.placeholder = caption("搜索文件或路径  /", "Find a file or path  /");
+    filter.setAttribute("aria-label", filter.placeholder);
+    const query = filter.value.trim().toLowerCase();
+    const matches = query ? treePaths.filter(path => path.toLowerCase().includes(query)) : [];
+    const status = $("filter-status");
+    status.hidden = !query;
+    status.textContent = query ? caption("匹配 " + matches.length + " 个文件", matches.length + " matching files") : "";
+
     function walk(node, container, depth) {
       Object.keys(node.dirs).sort().forEach(function (name) {
         var d = node.dirs[name];
@@ -176,7 +185,7 @@
         const icon = el("span", "file-icon");
         icon.dataset.ext = ext;
         icon.setAttribute("aria-hidden", "true");
-        btn.append(icon, document.createTextNode(base));
+        btn.append(icon, document.createTextNode(query ? p : base));
         btn.title = p;
         btn.dataset.path = p;
         if (state.view === "structure" && params().get("outline") === p) btn.classList.add("active");
@@ -191,7 +200,7 @@
         container.appendChild(btn);
       });
     }
-    walk(repoTree, tree, 0);
+    walk(query ? {dirs: {}, files: matches} : repoTree, tree, 0);
   }
 
   function tutorialOrigin() {
@@ -607,6 +616,21 @@
 
   $("sidebar-toggle").onclick = () => setNavigation(false, true);
   $("sidebar-collapse").onclick = () => setNavigation(true, true);
+  $("file-filter").addEventListener("input", renderTree);
+  $("file-filter").addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      $("file-filter").value = "";
+      renderTree();
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey ||
+        event.target.closest("input, textarea, select, [contenteditable=true]")) return;
+    event.preventDefault();
+    setNavigation(false);
+    $("file-filter").focus();
+  });
   window.addEventListener("pagehide", saveBoardPosition);
   $("overview-btn").onclick = function () {
     navigate("#overview");
