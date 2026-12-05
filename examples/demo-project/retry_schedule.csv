@@ -1,0 +1,4 @@
+attempt,budget_before,delay_after_failure_s,action
+1,2,4,"requeue, budget 1"
+2,1,8,"requeue, budget 0"
+3,0,,finish

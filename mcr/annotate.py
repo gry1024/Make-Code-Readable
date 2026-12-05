@@ -6,9 +6,8 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from .authoring import AwaitingAnswer, responder
-from .review_notes import operation_lines
-from .scan import scan
-from .schema import annotation_filename, validate_file
+from .scan import read_source, scan
+from .schema import annotation_filename, read_annotations, source_digest, source_lines, validate_document
 from .tutorial import prepare_guides
 
 
@@ -21,7 +20,12 @@ why these precise operations matter, and who observes the result. For the import
 a second visible paragraph with a worked value, a contrasting input, a failure/stop condition,
 an invariant or a downstream consequence. Pick the evidence that fits the code. In declarative
 repositories, identify what interprets the declaration and what changes when its value changes.
-Use plain short explanations for simple operations. Leave ordinary delimiters and blank lines empty.
+Explain every nonblank line, including declarations, imports, comments and closing delimiters
+(group punctuation with its operation). For code use one explanation per 1–2 nonblank lines.
+Core algorithms, state changes, exceptional paths and cross-module calls need concrete effects.
+For Markdown, data tables and prose, cover every paragraph or logical group in at most six
+nonblank lines. Describe the meaning of fields and values in context. Empty files need a guide
+explaining their role and an empty blocks array. Avoid generic repeated captions.
 Keep both languages equally specific. Verify a concrete result using the right column alone.
 
 Return a single JSON object. Use file (the exact relative path), language, note_zh, note_en,
@@ -39,72 +43,107 @@ def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+WINDOW = 100
+
+
+def draft_for_window(draft, first, last):
+    """Keep usable parts of old drafts, including blocks that only had a heading."""
+    selected = []
+    blocks = draft.get("blocks")
+    for block in blocks if isinstance(blocks, list) else []:
+        if not isinstance(block, dict):
+            continue
+        start, end = block.get("start"), block.get("end")
+        if type(start) is not int or type(end) is not int or start > last or first > end:
+            continue
+        entries = block.get("lines")
+        notes = []
+        for note in entries if isinstance(entries, list) else []:
+            if not isinstance(note, dict):
+                continue
+            n = note.get("n")
+            stop = note.get("end", n)
+            if type(n) is int and type(stop) is int and n <= last and first <= stop:
+                notes.append(note)
+        selected.append(dict(block, lines=notes))
+    return selected
+
+
 def write_notes(repo):
     repo = Path(repo).resolve()
+    if not repo.is_dir():
+        raise ValueError(f"Source directory does not exist: {repo}")
     meta = repo / ".mcr"
     directory = meta / "annotations"
-    directory.mkdir(parents=True, exist_ok=True)
     cache = meta / "pocketflow" / "notes"
+    directory.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
-    manifest = meta / "manifest.json"
-    plan = json.loads(manifest.read_text(encoding="utf-8-sig")) if manifest.is_file() else scan(repo, 5, 1200)
-    paths = dict.fromkeys(item["path"] for batch in plan["batches"] for item in batch["files"])
-    existing = {}
-    for document in sorted(directory.glob("*.json")):
-        rel = json.loads(document.read_text(encoding="utf-8-sig"))["file"]
-        if rel in existing:
-            raise ValueError(f"multiple annotations for {rel}")
-        existing[rel] = document
-        paths.setdefault(rel, None)
-
-    reviewed = 0
+    # Always discover newly added files; old manifests may have excluded long sources.
+    plan = scan(repo, 5, 1200)
+    existing = read_annotations(directory)
+    paths = [item["path"] for batch in plan["batches"] for item in batch["files"]]
     for rel in paths:
-        target = (repo / rel).resolve()
-        if repo not in target.parents or not target.is_file():
-            raise ValueError(f"annotation source missing from repository: {rel}")
-        source = target.read_text(encoding="utf-8-sig", errors="replace")
-        if not source:
-            continue  # An empty source has no valid one-based annotation range.
-        reviewed += 1
-        document = existing.get(rel, directory / annotation_filename(rel))
-        if rel not in existing and document.exists():
+        target = repo / rel
+        source = read_source(target)
+        fingerprint = source_digest(source)
+        lines = source_lines(source)
+        document, draft = existing.get(rel, (directory / annotation_filename(rel), {}))
+        if not draft and document.exists():
             document = directory / (digest(rel) + ".json")
-        before = document.read_text(encoding="utf-8-sig") if document.is_file() else ""
-        token = digest(BRIEF + "\0" + rel + "\0" + source)
-        receipt = cache / (digest(rel) + ".accepted")
-        if before and receipt.is_file() and receipt.read_text(encoding="ascii") == token + ":" + digest(before):
+        if draft.get("source_sha256") == fingerprint and not validate_document(draft, rel, lines):
             continue
-        numbered = "\n".join(f"{n:>5}  {line}" for n, line in enumerate(source.splitlines(), 1))
-        prompt = f"{BRIEF}\nRepository: {repo}\nFile: {rel}\n\n{numbered}\n\nExisting draft:\n{before or '(new file)'}"
-        candidate = json.loads(responder(cache, "Passage")(prompt))
-        if candidate.get("file") != rel:
-            raise ValueError(f"expected an annotation for {rel}")
-        encoded = json.dumps(candidate, ensure_ascii=False, indent=2) + "\n"
+        before = document.read_bytes() if document.exists() else None
+        result = None
+        for offset in range(0, max(1, len(lines)), WINDOW):
+            first, last = offset + 1, min(offset + WINDOW, len(lines))
+            numbered = "\n".join(f"{i:>5}  {lines[i-1]}" for i in range(first, last + 1))
+            block_drafts = draft_for_window(draft, first, last)
+            scope = (f"Write only lines {first}–{last} of {len(lines)}, using absolute line numbers."
+                     if lines else "This file is empty. Explain its repository role and return blocks: [].")
+            prompt = (f"{BRIEF}\nRepository: {repo}\nFile: {rel}\nSource revision: {fingerprint}\n"
+                      f"{scope} "
+                      "Read adjacent lines from the original file for context. Include the file guide in "
+                      "the first window and only symbols whose definition starts in this window.\n"
+                      f"{numbered}\nExisting draft for this range:\n" +
+                      json.dumps(block_drafts, ensure_ascii=False))
+            answer = responder(cache, "Passage")(prompt)
+            try:
+                part = json.loads(answer)
+                problems = validate_document(part, rel, lines, first=first, last=last)
+                if problems:
+                    raise ValueError("\n".join(problems))
+                if result is None:
+                    result = dict(part, blocks=[], symbols=[])
+                result["blocks"].extend(part["blocks"])
+                result["symbols"].extend(part.get("symbols", []))
+            except (ValueError, TypeError) as error:
+                reply = cache / ("Passage-" + digest(prompt)[:20] + ".answer.md")
+                raise ValueError(f"Revise {reply} and rerun:\n{error}") from error
+        result["source_sha256"] = fingerprint
+        problems = validate_document(result, rel, lines)
+        if problems:
+            raise ValueError("\n".join(problems))
+        prepare_guides([dict(result, path=rel, code=source, language=result.get("language", ""))], {})
         with NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n", dir=directory, delete=False) as stream:
-            stream.write(encoded)
-        temp = Path(stream.name)
+            temp = Path(stream.name)
+            stream.write(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
         try:
-            errors = validate_file(str(temp), str(repo))
-            if errors:
-                raise ValueError("\n".join(errors))
-            if not any(block["lines"] for block in candidate["blocks"]) and operation_lines(target, source):
-                raise ValueError(f"{rel}: source operations have no bilingual passage notes")
-            prepare_guides([dict(candidate, path=rel, code=source, language=candidate.get("language", ""))], {})
-            if ((document.read_text(encoding="utf-8-sig") if document.is_file() else "") != before
-                    or target.read_text(encoding="utf-8-sig", errors="replace") != source):
+            if ((document.read_bytes() if document.exists() else None) != before
+                    or read_source(target) != source):
                 raise ValueError(f"{rel} changed during review; rerun against the current source and notes")
             temp.replace(document)
-            receipt.write_text(token + ":" + digest(encoded), encoding="ascii")
         finally:
             temp.unlink(missing_ok=True)
-    return reviewed
+    return len(paths)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", type=Path)
     try:
-        print(f"{write_notes(parser.parse_args().repo.resolve())} files reviewed")
+        print(f"{write_notes(parser.parse_args().repo)} files reviewed")
     except AwaitingAnswer as waiting:
         print(waiting)
         raise SystemExit(3)
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"{error}\n")

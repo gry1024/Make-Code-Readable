@@ -7,7 +7,7 @@
 ```sh
 git clone https://github.com/NetManAIOps/ChatTS.git ../ChatTS
 git -C ../ChatTS checkout a16ca1a7bd2d0cbe1dd40af37cb5658e7008357e
-python -m mcr ../ChatTS --annotations examples/chatts-notes -o chatts-reader.html --open
+python -m mcr ../ChatTS --map-only --annotations examples/chatts-notes -o chatts-reader.html --open
 ```
 
 打开左侧的 `chatts/utils/vllm_stream_qa.py`，读第 41–50 行的时间序列提取，以及第 52–59 行的增量输出。读本只读取源码，无需下载模型或运行 ChatTS 推理。

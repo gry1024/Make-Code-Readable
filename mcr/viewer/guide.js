@@ -144,6 +144,10 @@ function followLocation() {
   selectFile(idx);
   const start = Number(q.get("start")), end = Number(q.get("end"));
   const first = $("reading").querySelector('.row[data-line="' + start + '"]');
+  if (!first && q.has("section")) {
+    const heading = [...$("reading").querySelectorAll("[data-section]")].find(h => h.dataset.section === q.get("section"));
+    if (heading) { heading.scrollIntoView({block:"start"}); return; }
+  }
   if (!first) { $("content").scrollTop = history.state?.readingScroll || 0; return; }
   for (const row of $("reading").querySelectorAll(".row")) {
     const n = Number(row.dataset.line);

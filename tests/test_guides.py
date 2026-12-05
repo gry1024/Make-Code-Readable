@@ -15,14 +15,14 @@ class GuideTests(unittest.TestCase):
             (root / "a.py").write_text("x = (\n    1\n)\n", encoding="utf8")
             target = root / "ann.json"
             def validate(ranges):
-                lines = [dict(n=n, zh="表达式", en="Expression", **end) for n, end in ranges]
+                lines = [dict(n=n, zh=f"表达式第 {n} 行", en=f"Expression on line {n}", **end) for n, end in ranges]
                 block = dict(start=1, end=3, summary_zh="取值", summary_en="Value", lines=lines)
-                target.write_text(json.dumps(dict(file="a.py", blocks=[block])), encoding="utf8")
+                target.write_text(json.dumps(dict(file="a.py", note_zh="表达式赋值", note_en="Bind the expression", blocks=[block])), encoding="utf8")
                 return validate_file(target, root)
             self.assertEqual(validate([(1, {}), (2, {}), (3, {})]), [])
-            self.assertEqual(validate([(1, {"end": 3})]), [])
-            self.assertEqual(validate([]), [])
-            self.assertEqual(validate([(1, {"end": 2})]), [])
+            self.assertTrue(validate([(1, {"end": 3})]))
+            self.assertTrue(validate([]))
+            self.assertTrue(validate([(1, {"end": 2})]))
             for bad in [ [(1, {"end": 3}), (2, {})], [(1, {"end": 4})]]:
                 with self.subTest(bad=bad):
                     self.assertTrue(validate(bad))

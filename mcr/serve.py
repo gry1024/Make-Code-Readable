@@ -265,9 +265,13 @@ def main(argv=None):
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--out", help="also write the self-contained HTML to this path")
+    p.add_argument("--map-only", action="store_true", help="serve a map preview with partial annotations")
     args = p.parse_args(argv)
 
-    payload = load_payload(args.repo, args.annotations)
+    try:
+        payload = load_payload(args.repo, args.annotations, args.out, map_only=args.map_only)
+    except (OSError, ValueError) as error:
+        p.exit(1, f"{error}\n")
     html = render(payload)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:

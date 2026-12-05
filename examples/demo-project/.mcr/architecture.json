@@ -4,6 +4,14 @@
     "en": "The repository contains two independent toolsets. Python schedules and retries callables on worker threads. JavaScript manages HTTP requests, debounced events and serial polling in the browser."
   },
   "paths": {
+    "README.md": {
+      "zh": "用默认预算跟踪一次 Python 调用的三次尝试，并链接到实现和对应记录。",
+      "en": "Trace three attempts with the default Python retry budget and follow the links to the implementation and records."
+    },
+    "retry_schedule.csv": {
+      "zh": "存放默认预算下连续失败的执行轨迹，便于与 TaskQueue._run 对照。",
+      "en": "A trace of consecutive failures under the default budget, for comparison with TaskQueue._run."
+    },
     "frontend.js": {
       "zh": "为浏览器提供会超时、可重试的 HTTP 客户端。防抖函数合并连续输入，轮询函数等上一次请求结束后再发起下一次。",
       "en": "Provides a browser HTTP client with a shared timeout and retries. Its debounce helper combines bursts of input, and polling waits for each callback to finish before starting another."

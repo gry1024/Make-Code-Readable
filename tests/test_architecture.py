@@ -29,8 +29,8 @@ class ArchitectureTests(unittest.TestCase):
             self.assertEqual({f["path"] for b in scan(repo, 5, 1200)["batches"] for f in b["files"]}, set(sources))
             out = repo / "exports" / "custom.html"
             out.parent.mkdir()
-            build(str(repo), None, str(out))
-            payload = load_payload(str(repo), None, str(out))
+            build(str(repo), None, str(out), map_only=True)
+            payload = load_payload(str(repo), None, str(out), map_only=True)
             model = payload["architecture"]
             self.assertEqual(set(payload["tree"]), expected)
             self.assertEqual({f["path"] for f in payload["files"]}, set(sources))
@@ -41,7 +41,7 @@ class ArchitectureTests(unittest.TestCase):
             self.assertIn("answer", model["paths"]["packages/a/lib.zig"]["en"])
             self.assertIn("BIN", model["paths"]["asset.bin"]["zh"])
             # Generated readers are also ignored when scanning/building a different output.
-            self.assertNotIn("exports/custom.html", load_payload(str(repo), None)["tree"])
+            self.assertNotIn("exports/custom.html", load_payload(str(repo), None, map_only=True)["tree"])
 
     def test_source_anchored_map_authored_through_normal_command(self):
         with TemporaryDirectory() as directory:
@@ -58,7 +58,7 @@ class ArchitectureTests(unittest.TestCase):
             answer = {"summary": words, "paths": {"lib.lua": words, "LICENSE": words}}
             prompt.with_name(prompt.name.replace(".prompt.md",".answer.md")).write_text(json.dumps(answer), encoding="utf8")
             self.assertTrue(author_map(repo).is_file())
-            result = load_payload(str(repo), None)["architecture"]
+            result = load_payload(str(repo), None, map_only=True)["architecture"]
             self.assertEqual(result["paths"], answer["paths"])
             self.assertEqual(author_map(repo), repo / ".mcr/architecture.json")
             legacy = repository_map(repo, ["lib.lua", "LICENSE"], [{"path":"lib.lua","code":"return {}"}], {}, authored=model)
@@ -120,11 +120,10 @@ class ArchitectureTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             repo = Path(directory)
             (repo / "main.py").write_text("value = 3 * 4\n", encoding="utf8")
-            (repo / "empty.py").touch()
             notes = repo / ".mcr/annotations"
             notes.mkdir(parents=True)
             doc = notes / "existing-name.json"
-            draft = {"file":"main.py","language":"python","blocks":[{"start":1,"end":1,
+            draft = {"file":"main.py","language":"python","note_zh":"模块计算乘积","note_en":"Compute the product at import","blocks":[{"start":1,"end":1,
                      "summary_zh":"计算","summary_en":"Calculate","lines":[{"n":1,"zh":"赋值","en":"Assign"}]}]}
             original = json.dumps(draft)
             doc.write_text(original, encoding="utf8")
@@ -142,7 +141,9 @@ class ArchitectureTests(unittest.TestCase):
             draft["blocks"][0]["lines"][0].update(zh="三个四相加。\n\n得到 12。", en="Three groups of four.\n\nThe result is 12.")
             answer.write_text(json.dumps(draft), encoding="utf8")
             self.assertEqual(write_notes(repo), 1)
-            self.assertEqual(json.loads(doc.read_text(encoding="utf8")), draft)
+            saved = json.loads(doc.read_text(encoding="utf8"))
+            self.assertTrue(saved.pop("source_sha256"))
+            self.assertEqual(saved, dict(draft, symbols=[]))
             self.assertEqual(write_notes(repo), 1)
             (repo / "main.py").write_text("value = 3 * 5\n", encoding="utf8")
             with self.assertRaises(AwaitingAnswer):

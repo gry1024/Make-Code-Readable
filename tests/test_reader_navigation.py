@@ -23,8 +23,8 @@ class ReaderNavigationTests(unittest.TestCase):
                 with self.subTest(width=width):
                     page = browser.new_page(viewport={"width": width, "height": 600}, offline=True)
                     page.goto(output.as_uri())
-                    expect(page.locator(".map-node")).to_have_count(3)
-                    expect(page.locator(".tree-edges path")).to_have_count(2)
+                    expect(page.locator(".map-node")).to_have_count(5)
+                    expect(page.locator(".tree-edges path")).to_have_count(4)
                     leaf = page.locator('.map-node[data-path="task_queue.py"]')
                     leaf.hover()
                     expect(page.locator(".tip-purpose")).to_contain_text("到期时间")
@@ -149,7 +149,7 @@ class ReaderNavigationTests(unittest.TestCase):
             (repo / ".mcr/architecture.json").write_text(json.dumps({
                 "summary": {"zh": "词元解析工具", "en": "Token parser"}, "paths": notes}), encoding="utf8")
             out = Path(directory) / "reader.html"
-            build(str(repo), None, str(out))
+            build(str(repo), None, str(out), map_only=True)
             browser = playwright.chromium.launch(channel=os.environ["MCR_BROWSER_CHANNEL"])
             page = browser.new_page(viewport={"width": 1050, "height": 670}, offline=True)
             page.goto(out.as_uri())

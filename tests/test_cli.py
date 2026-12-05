@@ -8,13 +8,13 @@ from mcr.__main__ import main
 
 
 class ReaderCommandTests(unittest.TestCase):
-    def test_default_output_can_be_refreshed(self):
+    def test_map_preview_can_be_refreshed(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
             root = Path(tmp)
             (root / "main.py").write_text("print('first')", encoding="utf8")
-            main([tmp])
+            main([tmp, "--map-only"])
             (root / "main.py").write_text("print('updated')", encoding="utf8")
-            main([tmp])
+            main([tmp, "--map-only"])
             html = (root / "reader.html").read_text(encoding="utf8")
             self.assertIn("print('updated')", html)
             self.assertNotIn('"path": "reader.html"', html)

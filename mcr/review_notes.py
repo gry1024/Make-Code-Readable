@@ -4,11 +4,13 @@ Run after mcr.schema. This editorial report never generates annotations.
 """
 import argparse
 import ast
-import json
 import re
 from bisect import bisect_left
 from collections import Counter
 from pathlib import Path
+
+from .scan import read_source
+from .schema import checked_files
 
 
 def python_operations(source):
@@ -45,7 +47,7 @@ def operation_lines(path, source):
 
 
 def review_file(path, blocks):
-    source = path.read_text(encoding="utf-8-sig", errors="replace")
+    source = read_source(path)
     return coverage_findings(source.splitlines(), operation_lines(path, source), blocks)
 
 
@@ -103,25 +105,17 @@ def main():
     parser.add_argument("--annotations", type=Path)
     args = parser.parse_args()
     directory = args.annotations or args.repo / ".mcr" / "annotations"
-    manifest = args.repo / ".mcr" / "manifest.json"
-    annotations = {}
-    for path in sorted(directory.glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        annotations[data["file"]] = data["blocks"]
-    files = set(annotations)
-    if manifest.exists():
-        plan = json.loads(manifest.read_text(encoding="utf-8"))
-        files.update(item["path"] for batch in plan["batches"] for item in batch["files"])
-    if not files:
-        parser.error("no manifest entries or annotation files found")
+    try:
+        _, files = checked_files(args.repo, directory)
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"{error}\n")
     total = 0
     continued = 0
     detail = 0
-    for name in sorted(files):
+    for name, source, ann in files:
         path = args.repo / name
-        source = path.read_text(encoding="utf-8-sig", errors="replace")
         operations = operation_lines(path, source)
-        blocks = annotations.get(name, [])
+        blocks = ann["blocks"]
         missing, continuations = coverage_findings(source.splitlines(), operations, blocks)
         findings = list(detail_findings(operations, blocks))
         if missing or continuations or findings:

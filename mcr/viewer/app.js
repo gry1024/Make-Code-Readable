@@ -105,6 +105,7 @@
   DATA.files.forEach(function (f, i) { fileIndexByPath[f.path] = i; });
 
   /*__MCR_GUIDE__*/
+  /*__MCR_DOCUMENTS__*/
   /*__MCR_ARCHITECTURE__*/
 
   function buildNested(paths) {
@@ -126,6 +127,7 @@
 
   const treePaths = DATA.tree?.length ? DATA.tree : DATA.files.map(file => file.path);
   const repoTree = buildNested(treePaths);
+  const annotatedCount = DATA.files.filter(f => f.blocks.length || (f.note_zh && f.note_en)).length;
   // Expand directories with annotated source in the file explorer.
   const guidedDirs = new Set();
   function parents(path) {
@@ -142,6 +144,9 @@
     tree.innerHTML = "";
     $("overview-btn").setAttribute("aria-current", state.view === "repository" ? "page" : "false");
     $("repo-name").textContent = DATA.repo;
+    $("annotation-status").textContent = DATA.map_only !== false
+      ? caption("地图预览 · 附注文件 ", "Map preview · files with notes ") + annotatedCount + "/" + DATA.files.length
+      : caption("全文注释已验收 · ", "Annotation coverage · ") + DATA.files.length + "/" + DATA.files.length;
 
     const filter = $("file-filter");
     filter.placeholder = caption("搜索文件或路径  /", "Find a file or path  /");
@@ -343,11 +348,13 @@
     var isRaw = !f.blocks.length;
     renderFileIntro(f, note);
 
-    var rawLines = f.code.replace(/\t/g, "    ").split("\n");
-    var codeLines = highlightLines(f.code.replace(/\t/g, "    "), f.language);
     var reading = $("reading");
     reading.innerHTML = "";
     reading.classList.toggle("raw", isRaw);
+    const format = documentFormat(f);
+    if (format && showDocument(f, format, reading)) return;
+    var rawLines = f.code.replace(/\t/g, "    ").split("\n");
+    var codeLines = highlightLines(f.code.replace(/\t/g, "    "), f.language);
     var key = state.lang;
 
     var blocks = isRaw

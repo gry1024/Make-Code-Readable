@@ -14,15 +14,12 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 SKIP_DIRS = {
     ".git", ".mcr", "node_modules", "dist", "build", "target", "vendor",
     ".venv", "venv", "__pycache__", ".next", ".nuxt", "coverage", ".idea",
     ".vscode", "out", "bin", "obj", ".tox", ".pytest_cache", ".cache",
-}
-SKIP_FILES = {
-    "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "cargo.lock",
-    "poetry.lock", "composer.lock", "gemfile.lock", "uv.lock",
 }
 ASSET_EXT = {
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".mp3", ".mp4",
@@ -33,19 +30,19 @@ SOURCE_EXT = {
     ".py", ".js", ".jsx", ".mjs", ".ts", ".tsx", ".go", ".rs", ".java",
     ".c", ".h", ".cpp", ".cc", ".hpp", ".cs", ".rb", ".php", ".swift",
     ".kt", ".sh", ".bash", ".zsh", ".json", ".yaml", ".yml", ".toml",
-    ".md", ".html", ".xml", ".css", ".scss", ".sql", ".lua", ".vue",
+    ".md", ".markdown", ".mdown", ".csv", ".tsv", ".tab", ".html", ".xml", ".css", ".scss", ".sql", ".lua", ".vue",
     ".svelte", ".r", ".scala",
 }
 ENTRY_NAMES = {
     "main", "index", "app", "cli", "server", "mod", "lib", "__main__",
 }
-MAX_LINES = 2000
+
 
 
 def is_source_file(name: str, sample=None) -> bool:
     lower = name.lower()
-    if (lower in SKIP_FILES or lower == ".env" or lower.startswith(".env.")
-            or lower.endswith((".min.js", ".min.css", ".pb.go", ".pem", ".key"))
+    if (lower == ".env" or lower.startswith(".env.")
+            or lower.endswith((".pem", ".key"))
             or lower in {"id_rsa", "id_ed25519", ".npmrc", ".netrc", ".pypirc"}):
         return False
     if lower == "dockerfile" or lower == "makefile":
@@ -62,11 +59,35 @@ def is_source_file(name: str, sample=None) -> bool:
     return True
 
 
+def bom_encoding(sample):
+    if sample.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
+        return "utf-32"
+    if sample.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return "utf-16"
+    return "utf-8-sig"
+
+
+def read_source(path):
+    path = Path(path)
+    raw = path.read_bytes()
+    try:
+        value = raw.decode(bom_encoding(raw))
+    except UnicodeDecodeError:
+        if path.suffix.lower() in {".csv", ".tsv", ".tab", ".md", ".markdown", ".mdown"}:
+            try:
+                value = raw.decode("gb18030")
+            except UnicodeDecodeError:
+                value = raw.decode("utf-8", errors="replace")
+        else:
+            value = raw.decode("utf-8", errors="replace")
+    return value.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def repository_entries(repo, exclude=()):
     """Yield repository-relative paths and whether to include their text as source."""
     repo = os.path.abspath(repo)
     excluded = {os.path.abspath(path) for path in exclude}
-    ignored = (SKIP_DIRS - {"bin"}) | {".hg", ".svn", ".terraform", ".mypy_cache", ".ruff_cache", ".work"}
+    ignored = (SKIP_DIRS - {"bin", "build", "dist", "target", "vendor", "out", "obj", ".vscode", ".idea"}) | {".hg", ".svn", ".terraform", ".mypy_cache", ".ruff_cache", ".work"}
     names = None
     if os.path.exists(os.path.join(repo, ".git")):
         try:
@@ -94,23 +115,17 @@ def repository_entries(repo, exclude=()):
         try:
             with open(full, "rb") as stream:
                 sample = stream.read(4096)
-        except OSError:
-            continue
+        except OSError as error:
+            raise OSError(f"Cannot read {rel}: {error}") from error
         if rel.lower().endswith(".html") and b"Make Code Readable</title>" in sample and b"--code-font-size" in sample:
             continue
-        text = not any(byte < 9 or 13 < byte < 32 for byte in sample)
-        yield rel, full, text and is_source_file(os.path.basename(rel), sample)
+        text = bom_encoding(sample) != "utf-8-sig" or not any(byte < 9 or 13 < byte < 32 for byte in sample)
+        yield rel, full, text and is_source_file(os.path.basename(rel), b"" if bom_encoding(sample) != "utf-8-sig" else sample)
 
 
 def count_lines(path: str) -> int:
-    try:
-        with open(path, "rb") as f:
-            data = f.read()
-        if b"\x00" in data[:4096]:
-            return -1
-        return data.count(b"\n") + (0 if not data or data.endswith(b"\n") else 1)
-    except OSError:
-        return -1
+    value = read_source(path)
+    return value.count("\n") + int(bool(value) and not value.endswith("\n"))
 
 
 def priority(rel: str, readme_text: str) -> int:
@@ -126,24 +141,20 @@ def priority(rel: str, readme_text: str) -> int:
 
 def scan(repo: str, batch_files: int, batch_lines: int):
     repo = os.path.abspath(repo)
+    if not os.path.isdir(repo):
+        raise ValueError(f"Source directory does not exist: {repo}")
     readme_text = ""
     for name in ("README.md", "README.rst", "README.txt", "readme.md"):
         p = os.path.join(repo, name)
         if os.path.isfile(p):
-            with open(p, encoding="utf-8", errors="replace") as f:
-                readme_text = f.read()
+            readme_text = read_source(p)
             break
 
-    entries, oversized = [], []
+    entries = []
     for rel, full, readable in repository_entries(repo):
         if not readable:
             continue
         n = count_lines(full)
-        if n < 0:
-            continue
-        if n > MAX_LINES:
-            oversized.append({"path": rel, "lines": n})
-            continue
         entries.append({"path": rel, "lines": n, "priority": priority(rel, readme_text),
                         "status": "pending"})
 
@@ -163,7 +174,7 @@ def scan(repo: str, batch_files: int, batch_lines: int):
         "batch_files": batch_files,
         "batch_lines": batch_lines,
         "batches": [{"id": i + 1, "files": b} for i, b in enumerate(batches)],
-        "oversized_skipped": oversized,
+        "oversized_skipped": [],  # Compatibility with older manifest readers.
     }
 
 
@@ -178,20 +189,29 @@ def main(argv=None):
     mcr_dir = os.path.join(args.repo, ".mcr")
     manifest_path = os.path.join(mcr_dir, "manifest.json")
 
+    from .schema import read_annotations, source_digest, source_lines, validate_document
+    annotations = read_annotations(os.path.join(mcr_dir, "annotations"))
+    manifest = scan(args.repo, args.batch_files, args.batch_lines)
+    for batch in manifest["batches"]:
+        pending = []
+        for entry in batch["files"]:
+            rel = entry["path"]
+            if rel in annotations:
+                source = read_source(Path(args.repo, rel))
+                ann = annotations[rel][1]
+                if (not validate_document(ann, rel, source_lines(source)) and
+                        (not ann.get("source_sha256") or ann["source_sha256"] == source_digest(source))):
+                    entry["status"] = "done"
+            if entry["status"] == "pending":
+                pending.append(rel)
+        if args.next and pending:
+            print(f"batch {batch['id']}:")
+            print("\n".join(pending))
+            return
     if args.next:
-        with open(manifest_path, encoding="utf-8") as f:
-            manifest = json.load(f)
-        for b in manifest["batches"]:
-            pending = [e for e in b["files"] if e["status"] == "pending"]
-            if pending:
-                print(f"batch {b['id']}:")
-                for e in pending:
-                    print(f"  {e['path']} ({e['lines']} lines)")
-                return
         print("all batches done")
         return
 
-    manifest = scan(args.repo, args.batch_files, args.batch_lines)
     os.makedirs(os.path.join(mcr_dir, "annotations"), exist_ok=True)
     with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
@@ -202,10 +222,6 @@ def main(argv=None):
         lines = sum(e["lines"] for e in b["files"])
         print(f"  batch {b['id']}: {len(b['files'])} files, {lines} lines")
         for e in b["files"]:
-            print(f"    {e['path']} ({e['lines']})")
-    if manifest["oversized_skipped"]:
-        print(f"skipped {len(manifest['oversized_skipped'])} oversized files (> {MAX_LINES} lines):")
-        for e in manifest["oversized_skipped"]:
             print(f"    {e['path']} ({e['lines']})")
 
 

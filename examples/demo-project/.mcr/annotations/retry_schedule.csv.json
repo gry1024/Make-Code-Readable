@@ -1,0 +1,41 @@
+{
+  "file": "retry_schedule.csv",
+  "language": "auto",
+  "note_zh": "存放默认预算下连续失败的执行轨迹，便于与 TaskQueue._run 对照。",
+  "note_en": "A trace of consecutive failures under the default budget, for comparison with TaskQueue._run.",
+  "source_sha256": "4610588d4a7d992c0e546e35fd8a40b1c98386278f9fcdccebe883566539ecda",
+  "blocks": [
+    {
+      "start": 1,
+      "end": 4,
+      "summary_zh": "按尝试记录失败后的状态",
+      "summary_en": "Record the post-failure state of each attempt",
+      "lines": [
+        {
+          "n": 1,
+          "end": 1,
+          "zh": "每行是一轮尝试。budget_before 是调用前的预算，延迟以秒计，action 描述失败后是否重新入队。",
+          "en": "Each record is one attempt. The budget precedes the call, the delay is in seconds and the action says whether to enqueue again."
+        },
+        {
+          "n": 2,
+          "end": 2,
+          "zh": "第一次失败把 2 减到 1 并等待 4 秒。最后一格用引号包住逗号，仍是一个字段。",
+          "en": "The first failure takes the budget from two to one and waits four seconds. Quoting keeps the comma inside the action field."
+        },
+        {
+          "n": 3,
+          "end": 3,
+          "zh": "第二次进入回调时预算为 1。扣为零以后等待 8 秒再调用，这仍是获准的最后一次重试。",
+          "en": "The second call starts with one retry left. After decrementing to zero, an eight-second wait precedes the last allowed call."
+        },
+        {
+          "n": 4,
+          "end": 4,
+          "zh": "第三次失败没有剩余预算，因此等待列为空。空格子的含义是没有下一次调度，而非立即重试。",
+          "en": "A third failure exhausts the budget. The empty delay means there is no next schedule, rather than an immediate retry."
+        }
+      ]
+    }
+  ]
+}

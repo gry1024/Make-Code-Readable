@@ -1,0 +1,47 @@
+{
+  "file": "README.md",
+  "language": "auto",
+  "note_zh": "用默认预算跟踪一次 Python 调用的三次尝试，并链接到实现和对应记录。",
+  "note_en": "Trace three attempts with the default Python retry budget and follow the links to the implementation and records.",
+  "source_sha256": "e67b7861c2ebf52d28f7ef23401e08298118b43f88547f90c3fe401f8540df66",
+  "blocks": [
+    {
+      "start": 1,
+      "end": 11,
+      "summary_zh": "从失败时刻读出下一次等待",
+      "summary_en": "Read each delay relative to its failure",
+      "lines": [
+        {
+          "n": 1,
+          "end": 1,
+          "zh": "本页讨论工作线程对异常的处理，和浏览器客户端自己的 HTTP 重试是两套实现。",
+          "en": "This page follows worker exceptions. The browser HTTP client has a separate retry mechanism."
+        },
+        {
+          "n": 3,
+          "end": 3,
+          "zh": "预算表示还能重新提交多少次。先减一会改变指数，因此首次退避不是两秒。",
+          "en": "The budget counts future resubmissions. Decrementing before exponentiation is why the first delay is not two seconds."
+        },
+        {
+          "n": 5,
+          "end": 6,
+          "zh": "第二列取执行前的值，第三列取失败后的动作。表头下的冒号指定预算列右对齐。",
+          "en": "The budget column is sampled before execution and the action after failure. The delimiter row right-aligns the budget."
+        },
+        {
+          "n": 7,
+          "end": 9,
+          "zh": "首次失败还剩 1 次预算，用 2 的 2 次方得到 4 秒；再失败剩 0，仍会执行刚获准的最后一次重试。第三次失败时入队条件已经为假。",
+          "en": "Failure one leaves a budget of one and schedules a four-second delay. Failure two leaves zero but has already qualified for the final retry. Failure three no longer qualifies."
+        },
+        {
+          "n": 11,
+          "end": 11,
+          "zh": "源码引用直接定位重试判定与旧条目结算。CSV 给的是迭代间隔，不能把 4 和 8 误读为绝对时刻。",
+          "en": "The source link locates the retry decision and completion accounting. The CSV contains intervals, not absolute timestamps."
+        }
+      ]
+    }
+  ]
+}
